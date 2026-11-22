@@ -31,7 +31,7 @@
   <meta property="twitter:image" content="https://physbox.io/assets/mesh_showcase.png">
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="styles.css?v=20261120b">
+  <link rel="stylesheet" href="styles.css?v=20261121b">
 
   <!-- FontAwesome for Premium Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -221,9 +221,9 @@
           </div>
 
           <div class="stage-tabs" id="stage-tabs">
-            <button class="stage-tab active" data-engine="mesh"><i class="fas fa-cubes"></i> Mesh (Chaos Pendulum)</button>
-            <button class="stage-tab" data-engine="etch"><i class="fas fa-scissors"></i> Etch (Laser Kerf)</button>
-            <button class="stage-tab" data-engine="volt"><i class="fas fa-wave-square"></i> Volt (RLC SPICE)</button>
+            <button class="stage-tab active" data-engine="volt"><i class="fas fa-lightbulb"></i> Volt (555 LED Blinker)</button>
+            <button class="stage-tab" data-engine="mesh"><i class="fas fa-cubes"></i> Mesh (Chaos Pendulum)</button>
+            <button class="stage-tab" data-engine="etch"><i class="fas fa-scissors"></i> Etch (Laser Craft)</button>
           </div>
         </div>
 
@@ -233,41 +233,50 @@
           <!-- Interactive HUD Readout -->
           <div class="stage-overlay-hud" id="stage-hud">
             <div class="stage-hud-badge" id="stage-hud-primary">
-              <i class="fas fa-cubes"></i> <span id="hud-label">MuJoCo RK4 Kinematics</span>: <b id="hud-val">Lagrangian Double Pendulum</b>
+              <i class="fas fa-bolt"></i> <span id="hud-label">NE555 Astable Timer</span>: <b id="hud-val">LED ON &middot; 1.4 Hz</b>
             </div>
             <div class="stage-hud-badge" id="stage-hud-secondary" style="font-size: 0.72rem; color: #94a3b8;">
-              <span id="hud-sublabel">Non-Linear Chaotic Mechanics</span>
+              <span id="hud-sublabel">5V Supply &middot; 10k&Omega; / 47k&Omega; / 10&mu;F RC Network</span>
             </div>
           </div>
 
           <!-- Interactive Controls Overlay -->
           <div class="stage-overlay-controls" id="stage-controls">
-            <!-- Mesh Controls (Default Active) -->
-            <div class="stage-ctrl-group" id="ctrl-group-mesh" style="display: flex;">
+            <!-- Volt Controls (Default Active) -->
+            <div class="stage-ctrl-group" id="ctrl-group-volt" style="display: flex; gap: 0.45rem; align-items: center;">
+              <div class="stage-slider-wrap" title="Adjust R2 timing resistor to speed up or slow down the 555 LED blink">
+                <span>Blink: <b id="volt-freq-val">1.4 Hz</b></span>
+                <input type="range" id="volt-freq-slider" min="5" max="45" value="14">
+              </div>
+              <a href="https://volt.physbox.io/?preset=timer555Blink&run=1" target="_blank" class="stage-ctrl-btn" style="background: rgba(5, 150, 105, 0.9); border-color: rgba(52, 211, 153, 0.5); text-decoration: none;" title="Open this exact 555 Blinker schematic live in Volt">
+                <i class="fas fa-arrow-up-right-from-square"></i> Open in Volt
+              </a>
+            </div>
+
+            <!-- Mesh Controls -->
+            <div class="stage-ctrl-group" id="ctrl-group-mesh" style="display: none; gap: 0.45rem; align-items: center;">
               <button class="stage-ctrl-btn" id="btn-mesh-fling" title="Give chaotic impulse">
                 <i class="fas fa-hand-pointer"></i> Fling Pendulum
               </button>
               <button class="stage-ctrl-btn" id="btn-mesh-reset" title="Reset angle">
                 <i class="fas fa-rotate-left"></i> Reset
               </button>
-            </div>
-
-            <!-- Volt Controls -->
-            <div class="stage-ctrl-group" id="ctrl-group-volt" style="display: none;">
-              <div class="stage-slider-wrap" title="Adjust oscillator test frequency">
-                <span>Freq: <b id="volt-freq-val">60Hz</b></span>
-                <input type="range" id="volt-freq-slider" min="20" max="240" value="60">
-              </div>
+              <a href="https://mesh.physbox.io/?preset=pendulum&run=1" target="_blank" class="stage-ctrl-btn" style="background: rgba(2, 132, 199, 0.9); border-color: rgba(56, 189, 248, 0.5); text-decoration: none;" title="Open this chaotic double pendulum live in Mesh">
+                <i class="fas fa-arrow-up-right-from-square"></i> Open in Mesh
+              </a>
             </div>
 
             <!-- Etch Controls -->
-            <div class="stage-ctrl-group" id="ctrl-group-etch" style="display: none;">
+            <div class="stage-ctrl-group" id="ctrl-group-etch" style="display: none; gap: 0.45rem; align-items: center;">
               <button class="stage-ctrl-btn" id="btn-etch-material" title="Cycle Material Stock">
                 <i class="fas fa-layer-group"></i> <span id="etch-mat-label">Baltic Birch (3mm)</span>
               </button>
               <button class="stage-ctrl-btn" id="btn-etch-pattern" title="Change Vector Geometry">
                 <i class="fas fa-vector-square"></i> Pattern
               </button>
+              <a href="https://etch.physbox.io/?preset=mandala-coaster" target="_blank" class="stage-ctrl-btn" id="btn-open-etch" style="background: rgba(217, 119, 6, 0.9); border-color: rgba(251, 191, 36, 0.5); text-decoration: none;" title="Open this laser pattern live in Etch">
+                <i class="fas fa-arrow-up-right-from-square"></i> Open in Etch
+              </a>
             </div>
 
             <button class="stage-ctrl-btn" id="btn-stage-pause" title="Play/Pause live solver">
@@ -279,12 +288,12 @@
         <div class="stage-footer">
           <div class="stage-footer-desc">
             <i class="fas fa-circle-info" style="color: var(--primary);"></i>
-            <span id="stage-footer-text">Click and drag inside the viewport to interact directly with the active solver.</span>
+            <span id="stage-footer-text">Drag the Blink slider to tune the 555 timer's RC charge/discharge rate, or click "Open in Volt" to rewire it yourself.</span>
           </div>
 
           <div class="stage-metrics-row">
-            <span class="stage-metric-pill" title="4th-order Runge-Kutta numerical energy drift">
-              Energy Drift: <b id="live-energy">&mdash;</b>
+            <span class="stage-metric-pill" title="Capacitor timing threshold / solver drift">
+              Timing Cap: <b id="live-energy">&mdash;</b>
             </span>
             <span class="stage-metric-pill" title="Real-time solver state / node potential">
               Output: <b id="live-vc">&mdash;</b>
@@ -293,6 +302,65 @@
               Rate: <b id="live-fps">&mdash;</b> fps
             </span>
           </div>
+        </div>
+      </div>
+
+      <!-- Beginner-Friendly Craft Launcher Strip -->
+      <div class="craft-launcher reveal delay-500" id="craft-launcher">
+        <div class="craft-launcher-head">
+          <span class="craft-launcher-kicker"><i class="fas fa-wand-magic-sparkles"></i> Jump Straight Into a Craft</span>
+          <span class="craft-launcher-sub">No setup needed &mdash; click any project to open the live starter template in your browser:</span>
+        </div>
+        <div class="craft-launcher-grid">
+          <a href="https://volt.physbox.io/?preset=timer555Blink&run=1" target="_blank" class="craft-card craft-card-volt">
+            <span class="craft-card-icon"><i class="fas fa-lightbulb"></i></span>
+            <span class="craft-card-body">
+              <strong>Blink an LED (555)</strong>
+              <span>Wire &amp; tune a classic timer</span>
+            </span>
+          </a>
+          <a href="https://mesh.physbox.io/?preset=birdhouse&open=unfold&mode=papercraft" target="_blank" class="craft-card craft-card-mesh">
+            <span class="craft-card-icon"><i class="fas fa-paper-plane"></i></span>
+            <span class="craft-card-body">
+              <strong>Fold Papercraft &amp; Leather</strong>
+              <span>Print 1:1 on A4/Letter + scissors</span>
+            </span>
+          </a>
+          <a href="https://mesh.physbox.io/?preset=tailored_outfit_on_form" target="_blank" class="craft-card craft-card-mesh">
+            <span class="craft-card-icon"><i class="fas fa-shirt"></i></span>
+            <span class="craft-card-body">
+              <strong>Sew a Garment</strong>
+              <span>3D drape + printable A4 patterns</span>
+            </span>
+          </a>
+          <a href="https://mesh.physbox.io/?preset=sealed_jar&open=mold&tab=silicone" target="_blank" class="craft-card craft-card-mesh">
+            <span class="craft-card-icon"><i class="fas fa-fire"></i></span>
+            <span class="craft-card-body">
+              <strong>Pour a Candle or Mold</strong>
+              <span>Silicone pour box, clay &amp; foundry</span>
+            </span>
+          </a>
+          <a href="https://etch.physbox.io/?preset=mandala-coaster" target="_blank" class="craft-card craft-card-etch">
+            <span class="craft-card-icon"><i class="fas fa-compass-drafting"></i></span>
+            <span class="craft-card-body">
+              <strong>Laser-Cut a Coaster</strong>
+              <span>Wood, acrylic &amp; living-hinge boxes</span>
+            </span>
+          </a>
+          <a href="https://mesh.physbox.io/?preset=marimba_cascade" target="_blank" class="craft-card craft-card-mesh">
+            <span class="craft-card-icon"><i class="fas fa-music"></i></span>
+            <span class="craft-card-body">
+              <strong>Tune an Instrument</strong>
+              <span>Marimbas, lyres &amp; bowed strings</span>
+            </span>
+          </a>
+          <a href="https://mesh.physbox.io/?preset=pipe_greenhouse&open=pipes" target="_blank" class="craft-card craft-card-mesh">
+            <span class="craft-card-icon"><i class="fas fa-hammer"></i></span>
+            <span class="craft-card-body">
+              <strong>PVC Pipe &amp; Timber</strong>
+              <span>Cut-lists, mortises &amp; 3D hubs</span>
+            </span>
+          </a>
         </div>
       </div>
 
@@ -1115,7 +1183,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="app.js?v=20261120b"></script>
+  <script src="app.js?v=20261121b"></script>
   <script src="auth.js?v=20261120b"></script>
 </body>
 

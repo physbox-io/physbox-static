@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const stageCanvas = document.getElementById('hero-stage-canvas');
   if (stageCanvas) {
     const sCtx = stageCanvas.getContext('2d');
-    let currentEngine = 'mesh'; // 'mesh', 'etch', 'volt'
+    let currentEngine = 'volt'; // 'volt', 'mesh', 'etch'
     let isPaused = false;
     let stageWidth = 800;
     let stageHeight = 360;
@@ -209,6 +209,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnEtchMaterial = document.getElementById('btn-etch-material');
     const etchMatLabel = document.getElementById('etch-mat-label');
     const btnEtchPattern = document.getElementById('btn-etch-pattern');
+    const btnOpenEtch = document.getElementById('btn-open-etch');
+    const etchPresetIds = ['mandala-coaster', 'box-joint-panel', 'spur-gear-set'];
     const btnMeshFling = document.getElementById('btn-mesh-fling');
     const btnMeshReset = document.getElementById('btn-mesh-reset');
     const btnPlayPause = document.getElementById('btn-stage-pause');
@@ -233,130 +235,322 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', resizeStage);
 
     // ------------------------------------------------------------------------
-    // Engine 1: VOLT - Analog RLC Transients & Oscilloscope
+    // Engine 1: VOLT - Interactive 555 Timer LED Blinker Schematic + Live Trace
     // ------------------------------------------------------------------------
-    let voltOscFreq = 60; // Hz
-    let voltTime = 0;
+    // Slider value 5..45 maps to 0.5 Hz .. 4.5 Hz blink rate (default 14 -> 1.4 Hz, matching R1=10k, R2=47k, C1=10uF)
+    let voltBlinkHz = 1.4;
+    let voltCapV = 1.67; // oscillates between VCC/3 (1.67V) and 2*VCC/3 (3.33V)
+    let voltOutHigh = true; // 555 output pin 3: HIGH while charging, LOW while discharging
     let voltWaveHistory = [];
-    const maxWavePoints = 300;
+    const maxWavePoints = 220;
+    const VCC = 5.0;
+    const V_TH = (2 / 3) * VCC;
+    const V_TR = (1 / 3) * VCC;
 
-    // RLC parameters: R=40 ohm, L=15 mH, C=10 uF (Underdamped ringing)
-    const R_val = 35;
-    const L_val = 0.015;
-    const C_val = 0.00001;
-    const alpha_rlc = R_val / (2 * L_val);
-    const omega0_rlc = 1 / Math.sqrt(L_val * C_val);
-    const omega_d = Math.sqrt(Math.max(0, omega0_rlc * omega0_rlc - alpha_rlc * alpha_rlc));
+    const step555 = (dt) => {
+      // Exact astable 555 duty cycle (~55% high, ~45% low for 10k / 47k)
+      const period = 1 / Math.max(0.2, voltBlinkHz);
+      const tHigh = period * 0.55;
+      const tLow = period * 0.45;
+      const dv = V_TH - V_TR;
+      if (voltOutHigh) {
+        voltCapV += (dv / tHigh) * dt;
+        if (voltCapV >= V_TH) {
+          voltCapV = V_TH;
+          voltOutHigh = false;
+        }
+      } else {
+        voltCapV -= (dv / tLow) * dt;
+        if (voltCapV <= V_TR) {
+          voltCapV = V_TR;
+          voltOutHigh = true;
+        }
+      }
+    };
 
-    const computeVoltSample = (t) => {
-      const period = 1 / voltOscFreq;
-      const tInPeriod = t % period;
-      const isHigh = tInPeriod < period / 2;
-      const vTarget = isHigh ? 5.0 : 0.0;
-      const vPrev = isHigh ? 0.0 : 5.0;
-      const deltaV = vTarget - vPrev;
-
-      const tEdge = isHigh ? tInPeriod : (tInPeriod - period / 2);
-      // Underdamped transient response
-      const transient = -deltaV * Math.exp(-alpha_rlc * tEdge) * (Math.cos(omega_d * tEdge) + (alpha_rlc / omega_d) * Math.sin(omega_d * tEdge));
-      const vCap = vTarget + transient;
-      return { vIn: vTarget, vCap: Math.max(-0.5, Math.min(6.5, vCap)) };
+    const drawZigzagResistor = (ctx, x, y1, y2, label) => {
+      const mid = (y1 + y2) * 0.5;
+      const halfSpan = Math.min(16, Math.abs(y2 - y1) * 0.36);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y1);
+      ctx.lineTo(x, mid - halfSpan);
+      const zigCount = 5;
+      for (let i = 0; i < zigCount; i++) {
+        const yy = mid - halfSpan + ((i + 0.5) / zigCount) * (halfSpan * 2);
+        const xx = x + (i % 2 === 0 ? -5.5 : 5.5);
+        ctx.lineTo(xx, yy);
+      }
+      ctx.lineTo(x, mid + halfSpan);
+      ctx.lineTo(x, y2);
+      ctx.stroke();
+      if (label) {
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.textAlign = 'right';
+        ctx.fillText(label, x - 9, mid + 3);
+        ctx.textAlign = 'left';
+      }
     };
 
     const renderVolt = () => {
-      // Background Grid (Phosphor Scope)
-      sCtx.fillStyle = '#090d16';
+      // Dark Schematic Workbench Grid
+      sCtx.fillStyle = '#090f1a';
       sCtx.fillRect(0, 0, stageWidth, stageHeight);
 
-      // Grid divisions
-      sCtx.strokeStyle = 'rgba(5, 150, 105, 0.15)';
+      sCtx.strokeStyle = 'rgba(16, 185, 129, 0.08)';
       sCtx.lineWidth = 1;
-      const divX = stageWidth / 10;
-      const divY = stageHeight / 8;
-
-      for (let x = 0; x <= stageWidth; x += divX) {
+      for (let x = 0; x <= stageWidth; x += 24) {
         sCtx.beginPath();
         sCtx.moveTo(x, 0);
         sCtx.lineTo(x, stageHeight);
         sCtx.stroke();
       }
-      for (let y = 0; y <= stageHeight; y += divY) {
+      for (let y = 0; y <= stageHeight; y += 24) {
         sCtx.beginPath();
         sCtx.moveTo(0, y);
         sCtx.lineTo(stageWidth, y);
         sCtx.stroke();
       }
 
-      // Center crosshairs
-      sCtx.strokeStyle = 'rgba(5, 150, 105, 0.35)';
-      sCtx.beginPath();
-      sCtx.moveTo(0, stageHeight / 2);
-      sCtx.lineTo(stageWidth, stageHeight / 2);
-      sCtx.moveTo(stageWidth / 2, 0);
-      sCtx.lineTo(stageWidth / 2, stageHeight);
-      sCtx.stroke();
-
-      // Step simulation
+      // Advance 555 Timer Simulation
       if (!isPaused) {
-        const dt = 1 / (60 * 30);
-        for (let s = 0; s < 5; s++) {
-          voltTime += dt;
-          const sample = computeVoltSample(voltTime);
-          voltWaveHistory.push(sample);
-          if (voltWaveHistory.length > maxWavePoints) {
-            voltWaveHistory.shift();
-          }
-        }
+        const dt = 1 / 60;
+        step555(dt);
+        voltWaveHistory.push({ vCap: voltCapV, vOut: voltOutHigh ? 4.8 : 0.1 });
+        if (voltWaveHistory.length > maxWavePoints) voltWaveHistory.shift();
+      } else if (voltWaveHistory.length === 0) {
+        voltWaveHistory.push({ vCap: voltCapV, vOut: voltOutHigh ? 4.8 : 0.1 });
       }
 
-      if (voltWaveHistory.length < 2) return;
+      const vOut = voltOutHigh ? 4.8 : 0.1;
+      if (liveVcEl) liveVcEl.textContent = voltOutHigh ? 'HIGH (4.8V)' : 'LOW\u00A0 (0.1V)';
+      if (liveEnergyEl) liveEnergyEl.textContent = `${voltCapV.toFixed(2)} V`;
+      if (hudValEl) hudValEl.textContent = `${voltOutHigh ? 'LED ON\u00A0' : 'LED OFF'} · ${voltBlinkHz.toFixed(1)} Hz`;
 
-      const latest = voltWaveHistory[voltWaveHistory.length - 1];
-      if (liveVcEl) liveVcEl.textContent = `${latest.vCap.toFixed(2)} V`;
-      if (liveEnergyEl) liveEnergyEl.textContent = '<0.01%';
-      if (hudValEl) hudValEl.textContent = `${latest.vCap.toFixed(2)} V (${voltOscFreq} Hz)`;
+      const wide = stageWidth >= 640;
+      const schemCx = wide ? stageWidth * 0.31 : stageWidth * 0.5;
+      const schemCy = stageHeight * 0.54;
 
-      // Draw Input Square Wave (Cyan Trace)
-      sCtx.strokeStyle = 'rgba(2, 132, 199, 0.6)';
-      sCtx.lineWidth = 1.5;
+      // Coordinates around the NE555 chip
+      const chipW = 92;
+      const chipH = 104;
+      const chipX = schemCx - chipW * 0.5;
+      const chipY = schemCy - chipH * 0.5;
+      const rcX = chipX - 66;
+      const railTop = chipY - 46;
+      const railGnd = chipY + chipH + 42;
+      const outX = chipX + chipW + 64;
+
+      // 1. +5V Top Rail & Ground Rail
+      sCtx.strokeStyle = '#ef4444';
+      sCtx.lineWidth = 2;
       sCtx.beginPath();
-      for (let i = 0; i < voltWaveHistory.length; i++) {
-        const x = (i / maxWavePoints) * stageWidth;
-        const y = stageHeight - (voltWaveHistory[i].vIn / 6.0) * (stageHeight * 0.75) - stageHeight * 0.12;
-        if (i === 0) sCtx.moveTo(x, y);
-        else sCtx.lineTo(x, y);
-      }
+      sCtx.moveTo(rcX, railTop);
+      sCtx.lineTo(chipX + chipW * 0.65, railTop);
+      sCtx.lineTo(chipX + chipW * 0.65, chipY); // Pin 8 & 4 VCC/RST
       sCtx.stroke();
 
-      // Draw RLC Capacitor Voltage (Glowing Emerald Trace)
-      sCtx.shadowColor = '#10b981';
-      sCtx.shadowBlur = 8;
-      sCtx.strokeStyle = '#10b981';
-      sCtx.lineWidth = 2.5;
+      sCtx.fillStyle = '#fca5a5';
+      sCtx.font = 'bold 11px "JetBrains Mono", monospace';
+      sCtx.fillText('+5V VCC', rcX - 8, railTop - 7);
+
+      // Ground wire along bottom
+      sCtx.strokeStyle = '#64748b';
       sCtx.beginPath();
-      for (let i = 0; i < voltWaveHistory.length; i++) {
-        const x = (i / maxWavePoints) * stageWidth;
-        const y = stageHeight - (voltWaveHistory[i].vCap / 6.0) * (stageHeight * 0.75) - stageHeight * 0.12;
-        if (i === 0) sCtx.moveTo(x, y);
-        else sCtx.lineTo(x, y);
-      }
+      sCtx.moveTo(rcX, railGnd);
+      sCtx.lineTo(outX, railGnd);
+      sCtx.moveTo(chipX + chipW * 0.5, chipY + chipH);
+      sCtx.lineTo(chipX + chipW * 0.5, railGnd);
       sCtx.stroke();
-      sCtx.shadowBlur = 0;
 
-      // Probe Point at current end
-      const lastX = ((voltWaveHistory.length - 1) / maxWavePoints) * stageWidth;
-      const lastY = stageHeight - (latest.vCap / 6.0) * (stageHeight * 0.75) - stageHeight * 0.12;
-      sCtx.fillStyle = '#34d399';
+      // Ground symbol
+      const gx = chipX + chipW * 0.5;
+      [0, 4, 8].forEach((dy, idx) => {
+        const hw = 10 - idx * 3;
+        sCtx.beginPath();
+        sCtx.moveTo(gx - hw, railGnd + dy);
+        sCtx.lineTo(gx + hw, railGnd + dy);
+        sCtx.stroke();
+      });
+
+      // 2. R1, R2, and Timing Capacitor C1 on left leg
+      const disY = chipY + 26;
+      const thrY = chipY + 72;
+      const r2KOhm = Math.max(8, Math.round(68 / voltBlinkHz));
+      drawZigzagResistor(sCtx, rcX, railTop, disY, '10kΩ');
+      drawZigzagResistor(sCtx, rcX, disY, thrY, `${r2KOhm}kΩ`);
+
+      // Wires into Pin 7 (DIS) and Pins 6/2 (THR/TRIG)
+      sCtx.strokeStyle = '#38bdf8';
+      sCtx.lineWidth = 1.8;
       sCtx.beginPath();
-      sCtx.arc(lastX, lastY, 5, 0, Math.PI * 2);
-      sCtx.fill();
+      sCtx.moveTo(rcX, disY);
+      sCtx.lineTo(chipX, disY);
+      sCtx.moveTo(rcX, thrY);
+      sCtx.lineTo(chipX, thrY);
+      sCtx.stroke();
 
-      // Channel Legend Box
-      sCtx.font = '11px JetBrains Mono, monospace';
+      // Capacitor C1 (10uF) with live charge bar
+      const capMidY = (thrY + railGnd) * 0.5;
+      sCtx.strokeStyle = '#94a3b8';
+      sCtx.lineWidth = 2;
+      sCtx.beginPath();
+      sCtx.moveTo(rcX, thrY);
+      sCtx.lineTo(rcX, capMidY - 4);
+      sCtx.moveTo(rcX - 11, capMidY - 4);
+      sCtx.lineTo(rcX + 11, capMidY - 4);
+      sCtx.moveTo(rcX - 11, capMidY + 4);
+      sCtx.lineTo(rcX + 11, capMidY + 4);
+      sCtx.moveTo(rcX, capMidY + 4);
+      sCtx.lineTo(rcX, railGnd);
+      sCtx.stroke();
+
+      // Charge glow around C1 proportional to voltCapV
+      const chargeFrac = Math.max(0, Math.min(1, (voltCapV - V_TR) / (V_TH - V_TR)));
+      sCtx.fillStyle = `rgba(56, 189, 248, ${(0.18 + chargeFrac * 0.45).toFixed(2)})`;
+      sCtx.fillRect(rcX - 9, capMidY - 3, 18 * chargeFrac, 6);
+      sCtx.font = '10px "JetBrains Mono", monospace';
       sCtx.fillStyle = '#38bdf8';
-      sCtx.fillText('CH1 (Vin Square): 5.0 Vpp', 20, stageHeight - 35);
-      sCtx.fillStyle = '#34d399';
-      sCtx.fillText(`CH2 (Vc Ringing): ${latest.vCap.toFixed(2)} V @ ${voltOscFreq} Hz`, 20, stageHeight - 18);
+      sCtx.textAlign = 'right';
+      sCtx.fillText('10µF', rcX - 14, capMidY + 3);
+      sCtx.textAlign = 'left';
+
+      // 3. NE555 IC Package
+      sCtx.fillStyle = '#1e293b';
+      sCtx.strokeStyle = '#475569';
+      sCtx.lineWidth = 2;
+      sCtx.beginPath();
+      sCtx.roundRect(chipX, chipY, chipW, chipH, 8);
+      sCtx.fill();
+      sCtx.stroke();
+
+      // IC notch
+      sCtx.beginPath();
+      sCtx.arc(chipX + chipW * 0.5, chipY, 7, 0, Math.PI);
+      sCtx.stroke();
+
+      sCtx.fillStyle = '#f8fafc';
+      sCtx.font = 'bold 13px "JetBrains Mono", monospace';
+      sCtx.textAlign = 'center';
+      sCtx.fillText('NE555', schemCx, schemCy - 2);
+      sCtx.font = '9px "JetBrains Mono", monospace';
+      sCtx.fillStyle = '#94a3b8';
+      sCtx.fillText('ASTABLE', schemCx, schemCy + 13);
+      sCtx.textAlign = 'left';
+
+      // Pin labels
+      sCtx.font = '8.5px "JetBrains Mono", monospace';
+      sCtx.fillStyle = '#94a3b8';
+      sCtx.fillText('7 DIS', chipX + 5, disY + 3);
+      sCtx.fillText('6/2 THR', chipX + 5, thrY + 3);
+      sCtx.textAlign = 'right';
+      sCtx.fillText('OUT 3', chipX + chipW - 5, schemCy + 3);
+      sCtx.textAlign = 'left';
+
+      // 4. Output Pin 3 -> 330Ω Resistor -> Glowing LED -> GND
+      sCtx.strokeStyle = voltOutHigh ? '#34d399' : '#475569';
+      sCtx.lineWidth = 2.4;
+      sCtx.beginPath();
+      sCtx.moveTo(chipX + chipW, schemCy);
+      sCtx.lineTo(outX, schemCy);
+      sCtx.stroke();
+
+      drawZigzagResistor(sCtx, outX, schemCy, schemCy + 42, '');
+      sCtx.font = '9.5px "JetBrains Mono", monospace';
+      sCtx.fillStyle = '#cbd5e1';
+      sCtx.fillText('330Ω', outX + 9, schemCy + 24);
+
+      const ledY = schemCy + 64;
+      sCtx.strokeStyle = '#64748b';
+      sCtx.lineWidth = 2;
+      sCtx.beginPath();
+      sCtx.moveTo(outX, schemCy + 42);
+      sCtx.lineTo(outX, railGnd);
+      sCtx.stroke();
+
+      // LED Bulb + Halo when HIGH
+      if (voltOutHigh) {
+        const grad = sCtx.createRadialGradient(outX, ledY, 2, outX, ledY, 34);
+        grad.addColorStop(0, 'rgba(52, 211, 153, 0.95)');
+        grad.addColorStop(0.45, 'rgba(16, 185, 129, 0.38)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        sCtx.fillStyle = grad;
+        sCtx.beginPath();
+        sCtx.arc(outX, ledY, 34, 0, Math.PI * 2);
+        sCtx.fill();
+      }
+
+      sCtx.fillStyle = voltOutHigh ? '#34d399' : '#1e293b';
+      sCtx.strokeStyle = voltOutHigh ? '#a7f3d0' : '#64748b';
+      sCtx.lineWidth = 2;
+      sCtx.beginPath();
+      sCtx.arc(outX, ledY, 10, 0, Math.PI * 2);
+      sCtx.fill();
+      sCtx.stroke();
+
+      sCtx.font = 'bold 10px "JetBrains Mono", monospace';
+      sCtx.fillStyle = voltOutHigh ? '#6ee7b7' : '#64748b';
+      sCtx.fillText(voltOutHigh ? 'LED ON' : 'LED OFF', outX + 15, ledY + 4);
+
+      // 5. Right-side Mini Live Scope Trace (Desktop / Tablet)
+      if (wide && voltWaveHistory.length > 1) {
+        const scopeX = stageWidth * 0.58;
+        const scopeW = stageWidth * 0.38;
+        const scopeY = 66;
+        const scopeH = stageHeight - 104;
+
+        sCtx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        sCtx.strokeStyle = 'rgba(52, 211, 153, 0.25)';
+        sCtx.lineWidth = 1;
+        sCtx.beginPath();
+        sCtx.roundRect(scopeX, scopeY, scopeW, scopeH, 10);
+        sCtx.fill();
+        sCtx.stroke();
+
+        // 1/3 and 2/3 VCC threshold dashed lines
+        const yOfV = (v) => scopeY + scopeH - 18 - (v / 5.5) * (scopeH - 36);
+        sCtx.setLineDash([3, 3]);
+        sCtx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        [V_TR, V_TH].forEach((vt) => {
+          sCtx.beginPath();
+          sCtx.moveTo(scopeX + 8, yOfV(vt));
+          sCtx.lineTo(scopeX + scopeW - 8, yOfV(vt));
+          sCtx.stroke();
+        });
+        sCtx.setLineDash([]);
+
+        // Pin 3 Square Wave Output (Emerald)
+        sCtx.strokeStyle = '#10b981';
+        sCtx.lineWidth = 2;
+        sCtx.beginPath();
+        for (let i = 0; i < voltWaveHistory.length; i++) {
+          const px = scopeX + 10 + (i / maxWavePoints) * (scopeW - 20);
+          const py = yOfV(voltWaveHistory[i].vOut);
+          if (i === 0) sCtx.moveTo(px, py);
+          else sCtx.lineTo(px, py);
+        }
+        sCtx.stroke();
+
+        // Capacitor C1 Shark-Fin Charge/Discharge Curve (Sky Cyan)
+        sCtx.strokeStyle = '#38bdf8';
+        sCtx.lineWidth = 2;
+        sCtx.beginPath();
+        for (let i = 0; i < voltWaveHistory.length; i++) {
+          const px = scopeX + 10 + (i / maxWavePoints) * (scopeW - 20);
+          const py = yOfV(voltWaveHistory[i].vCap);
+          if (i === 0) sCtx.moveTo(px, py);
+          else sCtx.lineTo(px, py);
+        }
+        sCtx.stroke();
+
+        sCtx.font = '10px "JetBrains Mono", monospace';
+        sCtx.fillStyle = '#34d399';
+        sCtx.fillText(`Pin 3 Output: ${vOut.toFixed(1)}V`, scopeX + 12, scopeY + 18);
+        sCtx.fillStyle = '#38bdf8';
+        sCtx.fillText(`C1 Shark-Fin: ${voltCapV.toFixed(2)}V`, scopeX + 12, scopeY + 32);
+      }
     };
 
     // ------------------------------------------------------------------------
@@ -753,26 +947,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Update HUD Labels
         if (currentEngine === 'volt') {
-          hudLabelEl.textContent = 'Ngspice RK4 Transient';
-          hudSublabelEl.textContent = 'Square Wave Excitation @ 60 Hz';
-          stageFooterText.textContent = 'Tune frequency slider to observe underdamped RLC ringing and harmonic settling.';
+          hudLabelEl.textContent = 'NE555 Astable Timer';
+          hudSublabelEl.textContent = '5V Supply · 10kΩ / 47kΩ / 10µF RC Network';
+          stageFooterText.textContent = 'Drag the Blink slider to tune the 555 timer\'s RC charge/discharge rate, or click "Open in Volt" to rewire it yourself.';
         } else if (currentEngine === 'etch') {
           hudLabelEl.textContent = 'GRBL Vector Streamer';
           hudSublabelEl.textContent = '0.15mm Kerf Compensation Active';
-          stageFooterText.textContent = 'Click to position laser head. Switch materials to inspect optical power feeds.';
+          stageFooterText.textContent = 'Click Pattern or switch materials to inspect derived laser feeds, or click "Open in Etch" to customize and cut.';
         } else if (currentEngine === 'mesh') {
           hudLabelEl.textContent = 'MuJoCo RK4 Kinematics';
           hudSublabelEl.textContent = 'Lagrangian Double Pendulum Dynamics';
-          stageFooterText.textContent = 'Click "Fling Pendulum" or click inside the viewport to explore non-linear chaotic mechanics.';
+          stageFooterText.textContent = 'Click "Fling Pendulum" to explore non-linear chaotic mechanics, or click "Open in Mesh" to inspect it in 3D.';
         }
       });
     });
 
-    // Volt Frequency Slider
+    // Volt 555 Blink Speed Slider (value 5..45 -> 0.5..4.5 Hz)
     if (voltFreqSlider && voltFreqVal) {
       voltFreqSlider.addEventListener('input', (e) => {
-        voltOscFreq = parseInt(e.target.value, 10);
-        voltFreqVal.textContent = `${voltOscFreq}Hz`;
+        voltBlinkHz = Math.max(0.5, parseInt(e.target.value, 10) / 10);
+        voltFreqVal.textContent = `${voltBlinkHz.toFixed(1)} Hz`;
       });
     }
 
@@ -789,6 +983,9 @@ document.addEventListener('DOMContentLoaded', () => {
       btnEtchPattern.addEventListener('click', () => {
         etchPatternIndex = (etchPatternIndex + 1) % 3;
         etchProgress = 0;
+        if (btnOpenEtch) {
+          btnOpenEtch.href = `https://etch.physbox.io/?preset=${etchPresetIds[etchPatternIndex]}`;
+        }
       });
     }
 
@@ -828,7 +1025,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Canvas Interactive Click
     stageCanvas.addEventListener('click', () => {
-      if (currentEngine === 'mesh') {
+      if (currentEngine === 'volt') {
+        voltOutHigh = !voltOutHigh;
+        voltCapV = voltOutHigh ? V_TR : V_TH;
+      } else if (currentEngine === 'mesh') {
         pendulum.omega1 += (Math.random() - 0.5) * 8;
         pendulum.omega2 += (Math.random() - 0.5) * 12;
       }
