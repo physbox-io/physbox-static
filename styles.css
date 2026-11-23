@@ -4216,3 +4216,24 @@ footer:hover .footer-colophon-img {
 }
 
 
+
+/* App marks: the same logos Mesh, Volt and Etch show in their own headers. */
+.app-mark {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.22em;
+  flex-shrink: 0;
+}
+.ribbon-icon .app-mark { width: 26px; height: 26px; vertical-align: 0; }
+.repo-icon .app-mark { width: 1.6rem; height: 1.6rem; vertical-align: 0; }
+/* On solid brand-coloured buttons the transparent Mesh/Volt marks need the
+   light tile they sit on in the apps' headers. Etch's mark is its own tile. */
+.btn .app-mark:not([src$="etch.svg"]) {
+  background: #fff;
+  border-radius: 6px;
+  padding: 2px;
+  width: 1.45em;
+  height: 1.45em;
+  vertical-align: -0.35em;
+}
