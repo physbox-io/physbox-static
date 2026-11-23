@@ -655,6 +655,41 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
+      // Coaster outer cut & border rings when viewing the Mandala Coaster pattern (matches Etch preset 1:1)
+      if (etchPatternIndex === 0) {
+        const cx = stageWidth / 2;
+        const cy = stageHeight / 2;
+        const rBase = Math.min(stageWidth, stageHeight) * 0.35;
+        // Red outer coaster cut boundary
+        sCtx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+        sCtx.lineWidth = 1.6;
+        sCtx.beginPath();
+        sCtx.arc(cx, cy, rBase * (48 / 39), 0, Math.PI * 2);
+        sCtx.stroke();
+        // Outer etched border ring + center medallion ring
+        sCtx.strokeStyle = mat.lineCut;
+        sCtx.globalAlpha = 0.55;
+        sCtx.lineWidth = 1.3;
+        sCtx.beginPath();
+        sCtx.arc(cx, cy, rBase * (44 / 39), 0, Math.PI * 2);
+        sCtx.stroke();
+        sCtx.beginPath();
+        sCtx.arc(cx, cy, rBase * (6.5 / 39), 0, Math.PI * 2);
+        sCtx.stroke();
+        // Inner 12-petal filigree
+        sCtx.beginPath();
+        for (let i = 0; i <= 180; i++) {
+          const tt = (i / 180) * Math.PI * 2;
+          const rr = rBase * (23 / 39) * Math.cos(6 * (tt + Math.PI / 12));
+          const xx = cx + rr * Math.cos(tt);
+          const yy = cy + rr * Math.sin(tt);
+          if (i === 0) sCtx.moveTo(xx, yy);
+          else sCtx.lineTo(xx, yy);
+        }
+        sCtx.stroke();
+        sCtx.globalAlpha = 1.0;
+      }
+
       // Draw Completed Toolpath (Charred Kerf Cut)
       const steps = 300;
       const currentStep = Math.floor((etchProgress / (Math.PI * 2)) * steps);
