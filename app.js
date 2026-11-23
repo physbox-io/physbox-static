@@ -1019,7 +1019,7 @@ document.addEventListener('DOMContentLoaded', () => {
         etchPatternIndex = (etchPatternIndex + 1) % 3;
         etchProgress = 0;
         if (btnOpenEtch) {
-          btnOpenEtch.href = `https://etch.physbox.io/?preset=${etchPresetIds[etchPatternIndex]}`;
+          btnOpenEtch.href = `https://etch.physbox.io/?preset=${etchPresetIds[etchPatternIndex]}&v=2`;
         }
       });
     }

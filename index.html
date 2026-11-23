@@ -204,10 +204,10 @@
         <a href="https://mesh.physbox.io" target="_blank" class="btn btn-hero-mesh" id="hero-btn-mesh">
           <i class="fas fa-cube"></i> PhysBox: Mesh
         </a>
-        <a href="https://volt.physbox.io" target="_blank" class="btn btn-hero-volt" id="hero-btn-volt">
+        <a href="https://volt.physbox.io/?v=2" target="_blank" class="btn btn-hero-volt" id="hero-btn-volt">
           <i class="fas fa-bolt"></i> PhysBox: Volt
         </a>
-        <a href="https://etch.physbox.io" target="_blank" class="btn btn-hero-etch" id="hero-btn-etch">
+        <a href="https://etch.physbox.io/?v=2" target="_blank" class="btn btn-hero-etch" id="hero-btn-etch">
           <i class="fas fa-scissors"></i> PhysBox: Etch
         </a>
       </div>
@@ -248,7 +248,7 @@
                 <span>Blink: <b id="volt-freq-val">1.4 Hz</b></span>
                 <input type="range" id="volt-freq-slider" min="5" max="45" value="14">
               </div>
-              <a href="https://volt.physbox.io/?preset=timer555Blink&run=1" target="_blank" class="stage-ctrl-btn" style="background: rgba(5, 150, 105, 0.9); border-color: rgba(52, 211, 153, 0.5); text-decoration: none;" title="Open this exact 555 Blinker schematic live in Volt">
+              <a href="https://volt.physbox.io/?preset=timer555Blink&run=1&v=2" target="_blank" class="stage-ctrl-btn" style="background: rgba(5, 150, 105, 0.9); border-color: rgba(52, 211, 153, 0.5); text-decoration: none;" title="Open this exact 555 Blinker schematic live in Volt">
                 <i class="fas fa-arrow-up-right-from-square"></i> Open in Volt
               </a>
             </div>
@@ -274,7 +274,7 @@
               <button class="stage-ctrl-btn" id="btn-etch-pattern" title="Change Vector Geometry">
                 <i class="fas fa-vector-square"></i> Pattern
               </button>
-              <a href="https://etch.physbox.io/?preset=mandala-coaster" target="_blank" class="stage-ctrl-btn" id="btn-open-etch" style="background: rgba(217, 119, 6, 0.9); border-color: rgba(251, 191, 36, 0.5); text-decoration: none;" title="Open this laser pattern live in Etch">
+              <a href="https://etch.physbox.io/?preset=mandala-coaster&v=2" target="_blank" class="stage-ctrl-btn" id="btn-open-etch" style="background: rgba(217, 119, 6, 0.9); border-color: rgba(251, 191, 36, 0.5); text-decoration: none;" title="Open this laser pattern live in Etch">
                 <i class="fas fa-arrow-up-right-from-square"></i> Open in Etch
               </a>
             </div>
@@ -312,7 +312,7 @@
           <span class="craft-launcher-sub">No setup needed &mdash; click any project to open the live starter template in your browser:</span>
         </div>
         <div class="craft-launcher-grid">
-          <a href="https://volt.physbox.io/?preset=timer555Blink&run=1" target="_blank" class="craft-card craft-card-volt">
+          <a href="https://volt.physbox.io/?preset=timer555Blink&run=1&v=2" target="_blank" class="craft-card craft-card-volt">
             <span class="craft-card-icon"><i class="fas fa-lightbulb"></i></span>
             <span class="craft-card-body">
               <strong>Blink an LED (555)</strong>
@@ -340,7 +340,7 @@
               <span>Silicone pour box, clay &amp; foundry</span>
             </span>
           </a>
-          <a href="https://etch.physbox.io/?preset=mandala-coaster" target="_blank" class="craft-card craft-card-etch">
+          <a href="https://etch.physbox.io/?preset=mandala-coaster&v=2" target="_blank" class="craft-card craft-card-etch">
             <span class="craft-card-icon"><i class="fas fa-compass-drafting"></i></span>
             <span class="craft-card-body">
               <strong>Laser-Cut a Coaster</strong>
@@ -454,7 +454,7 @@
               <li><strong>Realtime HIL &amp; Live Mesh Co-Simulation:</strong> Bridge physical ESP32/CYD microcontrollers in realtime over WebSerial, route live WebAudio mic/speaker signals through analog filters, or click <strong>Link Mesh</strong> to drive 3D NEMA&nbsp;17 steppers, DC gearmotors, and acoustic speaker enclosures from real SPICE currents.</li>
             </ul>
             <div class="sim-footer">
-              <a href="https://volt.physbox.io" class="btn btn-primary" id="btn-launch-circuit"><i
+              <a href="https://volt.physbox.io/?v=2" class="btn btn-primary" id="btn-launch-circuit"><i
                   class="fas fa-microchip"></i> Launch Volt Studio</a>
               <a href="https://github.com/physbox-io/volt" target="_blank" class="btn btn-secondary"
                 id="btn-github-circuit"><i class="fab fa-github"></i> View Repository</a>
@@ -585,7 +585,7 @@
               <li><strong>Derived Feeds, Spoilboard Surfacing &amp; Run-From Recovery:</strong> Derives router chiploads and laser energy-per-mm automatically, runs <strong>Material Test Grids</strong> and spoilboard facing passes, probes 3&times;3 bed heightmaps, survives browser reloads mid-job, and previews &amp; resumes any stopped cut from an exact G-code line.</li>
             </ul>
             <div class="sim-footer">
-              <a href="https://etch.physbox.io" class="btn btn-primary" id="btn-launch-etch"><i
+              <a href="https://etch.physbox.io/?v=2" class="btn btn-primary" id="btn-launch-etch"><i
                   class="fas fa-scissors"></i> Launch Etch Studio</a>
               <a href="https://github.com/physbox-io/etch" target="_blank" class="btn btn-secondary"
                 id="btn-github-etch"><i class="fab fa-github"></i> View Repository</a>
@@ -1183,7 +1183,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="app.js?v=20261122a"></script>
+  <script src="app.js?v=20261122b"></script>
   <script src="auth.js?v=20261120b"></script>
 </body>
 
