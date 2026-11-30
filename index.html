@@ -9,7 +9,7 @@
   <!-- SEO Meta Tags -->
   <link rel="canonical" href="https://physbox.io/">
   <meta name="description"
-    content="Explore PhysBox, an open-source browser simulation and fabrication suite: Volt (EDA, SPICE, Bode sweeps, 2-layer PCB milling & HIL), Mesh (MuJoCo 3D physics, lattice/sculpt/OpenSCAD CAD, zero-sample 3D vibro-acoustics, hydrostatics, molds & 3D printing), and Etch (multi-sheet laser & CNC vector studio) — plus 246 Model Context Protocol tools for AI agents.">
+    content="Explore PhysBox, an open-source browser simulation and fabrication suite: Volt (EDA, SPICE, Bode sweeps, 2-layer PCB milling & HIL), Mesh (MuJoCo 3D physics, lattice/sculpt/OpenSCAD CAD, zero-sample 3D vibro-acoustics, hydrostatics, molds & 3D printing), and Etch (multi-sheet laser & CNC vector studio) — plus 249 Model Context Protocol tools for AI agents.">
   <meta name="keywords"
     content="simulation, EDA, electronic design automation, browser EDA, schematic capture, PCB milling, Bode plot, WASM physics, MuJoCo, 3D vibro-acoustics, modal synthesis, hydrostatics, compliant flexures, slip casting, 3MF mold export, OpenSCAD, lattice CAD, MCP server, Model Context Protocol, AI agent tools, world model, hardware in the loop, laser cutting, CNC milling, vector design">
   <meta name="author" content="physbox.io">
@@ -19,7 +19,7 @@
   <meta property="og:url" content="https://physbox.io/">
   <meta property="og:title" content="PhysBox | High-Fidelity Open-Source Interactive Simulations & Fabrication">
   <meta property="og:description"
-    content="Browser-native EDA & PCB milling, MuJoCo 3D physics & vibro-acoustics, parametric/lattice/sculpt CAD, molds, and laser/CNC vector fabrication — with 246 MCP tools for AI agents.">
+    content="Browser-native EDA & PCB milling, MuJoCo 3D physics & vibro-acoustics, parametric/lattice/sculpt CAD, molds, and laser/CNC vector fabrication — with 249 MCP tools for AI agents.">
   <meta property="og:image" content="https://physbox.io/assets/mesh_showcase.png">
 
   <!-- Twitter -->
@@ -27,7 +27,7 @@
   <meta property="twitter:url" content="https://physbox.io/">
   <meta property="twitter:title" content="PhysBox | High-Fidelity Open-Source Interactive Simulations & Fabrication">
   <meta property="twitter:description"
-    content="Browser-native EDA & PCB milling, MuJoCo 3D physics & vibro-acoustics, parametric/lattice/sculpt CAD, molds, and laser/CNC vector fabrication — with 246 MCP tools for AI agents.">
+    content="Browser-native EDA & PCB milling, MuJoCo 3D physics & vibro-acoustics, parametric/lattice/sculpt CAD, molds, and laser/CNC vector fabrication — with 249 MCP tools for AI agents.">
   <meta property="twitter:image" content="https://physbox.io/assets/mesh_showcase.png">
 
   <!-- Stylesheets -->
@@ -162,7 +162,7 @@
           <li><a href="hardware.html" class="mobile-nav-link"><i class="fas fa-microchip"></i> HIL & Fabrication</a></li>
           <li><a href="tutorials.html" class="mobile-nav-link"><i class="fas fa-graduation-cap"></i> Tutorials</a></li>
           <li><a href="#ai-models" class="mobile-nav-link" data-close-drawer><i class="fas fa-robot"></i> AI Models</a></li>
-          <li><a href="#mcp" class="mobile-nav-link" data-close-drawer><i class="fas fa-plug"></i> 246 Native MCP Tools</a></li>
+          <li><a href="#mcp" class="mobile-nav-link" data-close-drawer><i class="fas fa-plug"></i> 249 Native MCP Tools</a></li>
           <li><a href="#tech" class="mobile-nav-link" data-close-drawer><i class="fas fa-bolt"></i> Architecture</a></li>
           <li><a href="#pledge" class="mobile-nav-link" data-close-drawer><i class="fas fa-heart"></i> Open Source</a></li>
 
@@ -390,7 +390,7 @@
         <div class="ribbon-item">
           <div class="ribbon-icon" style="background: var(--primary-light); color: var(--primary);"><i class="fas fa-robot"></i></div>
           <div>
-            <div class="ribbon-title">246 Native MCP Tools</div>
+            <div class="ribbon-title">249 Native MCP Tools</div>
             <div class="ribbon-subtitle">Closed-loop agent control across every app</div>
           </div>
         </div>
@@ -717,7 +717,7 @@
             Built entirely on client-side WebAssembly, our simulators enable AI agents to bridge the gap between abstract reasoning and concrete physical execution. Every engine ships a first-class agent interface over the Model Context Protocol:
           </p>
           <ul class="ai-bullets">
-            <li><strong>Native MCP Server, Not Brittle Scraping:</strong> <code>physbox-mcp</code> exposes the simulators as <strong>246 typed Model Context Protocol tools</strong> over a local WebSocket relay so agents build scenes, run SPICE sweeps, and inspect physical state directly.</li>
+            <li><strong>Native MCP Server, Not Brittle Scraping:</strong> <code>physbox-mcp</code> exposes the simulators as <strong>249 typed Model Context Protocol tools</strong> over a local WebSocket relay so agents build scenes, run SPICE sweeps, and inspect physical state directly.</li>
             <li><strong>Procedural CAD & 3D Printing Generation:</strong> AI agents write and refactor OpenSCAD code to create custom brackets, gears, and enclosures, test structural stability in MuJoCo, and output 3D-printable STL files.</li>
             <li><strong>Real-World Hardware & Telemetry (HIL):</strong> Using WebSocket telemetry, serial HIL bridges, and general IoT webhooks, agents stream hardware pin states, read sensor values, and drive physical microcontrollers directly.</li>
             <li><strong>Iterative Design Self-Correction:</strong> Agents observe physical bounds and signal waveforms at 60fps, self-correcting schematic nets and CAD parameters until physical and functional requirements are met.</li>
@@ -732,13 +732,13 @@
     <div class="container">
       <div class="section-header reveal">
         <span class="section-tag">Model Context Protocol</span>
-        <h2 class="section-title">246 Tools. One <code class="title-code">pip install</code>.</h2>
-        <p class="section-subtitle">PhysBox: MCP is a companion server that puts every simulator on the other end of a tool call. Commands travel as JSON over a local WebSocket relay straight into the running browser tab (or native desktop window). Two hundred and thirty-two are simulator tools; ten more read the run archive and your account; four &mdash; <code>detect_apps</code>, <code>send_command</code>, <code>list_sessions</code> and <code>use_session</code> &mdash; work across all of them.</p>
+        <h2 class="section-title">249 Tools. One <code class="title-code">pip install</code>.</h2>
+        <p class="section-subtitle">PhysBox: MCP is a companion server that puts every simulator on the other end of a tool call. Commands travel as JSON over a local WebSocket relay straight into the running browser tab (or native desktop window). Two hundred and thirty-five are simulator tools; ten more read the run archive and your account; four &mdash; <code>detect_apps</code>, <code>send_command</code>, <code>list_sessions</code> and <code>use_session</code> &mdash; work across all of them.</p>
       </div>
 
       <div class="mcp-counts reveal">
         <div class="mcp-count-card physics-count">
-          <span class="mcp-count-num">120</span>
+          <span class="mcp-count-num">123</span>
           <span class="mcp-count-label">Mesh tools</span>
           <span class="mcp-count-desc">Lattice/sculpt/SCAD CAD, MuJoCo rollouts, DFM, molds, slip-cast, timber &amp; 3MF/CAM</span>
         </div>
@@ -910,7 +910,7 @@
               <td style="padding: 1rem 1.25rem; font-weight: 600; color: var(--text-primary);">AI Agent Integration</td>
               <td style="padding: 1rem 1.25rem; color: #dc2626;"><i class="fas fa-xmark"></i> None (Manual UI only)</td>
               <td style="padding: 1rem 1.25rem; color: #d97706;"><i class="fas fa-triangle-exclamation"></i> Heavy Python Plugins</td>
-              <td style="padding: 1rem 1.25rem; color: #059669; font-weight: 600; background: rgba(79, 70, 229, 0.04);"><i class="fas fa-check-circle"></i> 246 Native MCP Tools (AI-Native)</td>
+              <td style="padding: 1rem 1.25rem; color: #059669; font-weight: 600; background: rgba(79, 70, 229, 0.04);"><i class="fas fa-check-circle"></i> 249 Native MCP Tools (AI-Native)</td>
             </tr>
             <tr style="border-bottom: 1px solid var(--border-color);">
               <td style="padding: 1rem 1.25rem; font-weight: 600; color: var(--text-primary);">World Model Grounding</td>
@@ -948,7 +948,7 @@
           </h4>
           <ul style="font-size: 0.9rem; color: #065f46; line-height: 1.6; list-style: disc; padding-left: 1.25rem;">
             <li>Zero-friction browser access with coupled SPICE, MuJoCo, hydrostatics, and 3D vibro-acoustics.</li>
-            <li>246 native MCP tools built as closed-loop physical world models for AI agents.</li>
+            <li>249 native MCP tools built as closed-loop physical world models for AI agents.</li>
             <li>End-to-end fabrication: multi-material 3MF, silicone/slip-cast molds, 2-layer PCBs, timber joinery, and laser/CNC G-code.</li>
             <li>100% local WASM execution with no account required (plus optional C++20 desktop builds for heavy workloads).</li>
           </ul>
@@ -1160,7 +1160,7 @@
             <span class="repo-icon" style="background: var(--primary-light); color: var(--primary); border: 1px solid rgba(79, 70, 229, 0.25);"><i class="fas fa-plug"></i></span>
             <div>
               <h4 class="repo-name">physbox-mcp</h4>
-              <p class="repo-desc">Model Context Protocol server exposing 246 tools across Mesh, Etch, Volt, and the run archive.</p>
+              <p class="repo-desc">Model Context Protocol server exposing 249 tools across Mesh, Etch, Volt, and the run archive.</p>
             </div>
           </div>
           <div class="repo-actions">
