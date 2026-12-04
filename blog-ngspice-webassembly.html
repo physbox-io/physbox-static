@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compiling ngspice to WebAssembly: a 3× Faster SPICE Engine in a Browser Tab | PhysBox Blog</title>
+
+  <link rel="canonical" href="https://physbox.io/blog-ngspice-webassembly.html">
+  <meta name="description" content="How PhysBox Volt runs ngspice 46 with XSPICE code models as a 5 MB WebAssembly module: the build flags, the asyncify detour, the patches that made transient analysis 3× faster, and the ways a SPICE engine fails silently.">
+  <meta name="keywords" content="ngspice WebAssembly, SPICE in the browser, emscripten, XSPICE, EEcircuit-engine, browser circuit simulator, online SPICE simulator, WASM performance, asyncify">
+  <meta name="author" content="Tom Grek">
+
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://physbox.io/blog-ngspice-webassembly.html">
+  <meta property="og:title" content="Compiling ngspice to WebAssembly: a 3× Faster SPICE Engine in a Browser Tab | PhysBox Blog">
+  <meta property="og:description" content="How PhysBox Volt runs ngspice 46 with XSPICE code models as a 5 MB WebAssembly module: the build flags, the asyncify detour, the patches that made transient analysis 3× faster, and the ways a SPICE engine fails silently.">
+  <meta property="og:image" content="https://physbox.io/assets/volt_showcase.png">
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:title" content="Compiling ngspice to WebAssembly: a 3× Faster SPICE Engine in a Browser Tab | PhysBox Blog">
+  <meta property="twitter:description" content="How PhysBox Volt runs ngspice 46 with XSPICE code models as a 5 MB WebAssembly module: the build flags, the asyncify detour, the patches that made transient analysis 3× faster, and the ways a SPICE engine fails silently.">
+  <meta property="twitter:image" content="https://physbox.io/assets/volt_showcase.png">
+  <link rel="alternate" type="application/rss+xml" title="PhysBox Blog" href="https://physbox.io/feed.xml">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Compiling ngspice to WebAssembly: a 3\u00d7 Faster SPICE Engine in a Browser Tab",
+  "description": "How PhysBox Volt runs ngspice 46 with XSPICE code models as a 5 MB WebAssembly module: the build flags, the asyncify detour, the patches that made transient analysis 3\u00d7 faster, and the ways a SPICE engine fails silently.",
+  "datePublished": "2026-11-25",
+  "dateModified": "2026-11-25",
+  "author": {
+    "@type": "Person",
+    "name": "Tom Grek",
+    "url": "https://physbox.io/about.html"
+  },
+  "publisher": {
+    "@id": "https://physbox.io/#organization"
+  },
+  "image": "https://physbox.io/assets/volt_showcase.png",
+  "mainEntityOfPage": "https://physbox.io/blog-ngspice-webassembly.html"
+}
+  </script>
+
+  <link rel="stylesheet" href="styles.css?v=20261203a">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+  <canvas id="canvas-bg"></canvas>
+
+  <header id="main-header">
+    <div class="container">
+      <a href="index.html" class="logo-link" id="nav-logo-link">
+        <img src="assets/physbox_logo.png" alt="PhysBox Logo" class="logo-img">
+        <span class="logo-text">physbox<span class="logo-dot">.</span>io</span>
+      </a>
+      <nav>
+        <ul>
+          <li><a href="index.html#suite" id="nav-link-main-suite">Simulators</a></li>
+          <li><a href="hardware.html" id="nav-link-hardware">HIL &amp; Fabrication</a></li>
+          <li><a href="tutorials.html" id="nav-link-tutorials">Tutorials</a></li>
+          <li><a href="index.html#mcp" id="nav-link-mcp">MCP</a></li>
+          <li><a href="pro.html" id="nav-link-pro">Pro</a></li>
+          <li><a href="blog.html" id="nav-link-blog" class="active">Blog</a></li>
+          <li><a href="about.html" id="nav-link-about">About</a></li>
+          <li><a href="contact.html" id="nav-link-contact">Contact</a></li>
+          <li id="nav-account"></li>
+          <li><a href="https://github.com/physbox-io" target="_blank" class="nav-cta" id="nav-btn-github"><i
+                class="fab fa-github"></i> GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Navigation Menu" aria-expanded="false" aria-controls="mobile-nav-drawer">
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="mobile-nav-drawer" id="mobile-nav-drawer" aria-hidden="true">
+    <div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
+    <div class="mobile-nav-panel">
+      <div class="mobile-nav-header">
+        <span class="mobile-nav-brand">Navigation</span>
+        <button type="button" class="mobile-nav-close" id="mobile-nav-close" aria-label="Close menu">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+      <div class="mobile-nav-scroll">
+        <ul class="mobile-nav-list">
+          <li class="mobile-nav-section-title">Simulators</li>
+          <li><a href="index.html#suite" class="mobile-nav-link"><i class="fas fa-layer-group"></i> All Simulators</a></li>
+          <li><a href="https://volt.physbox.io" target="_blank" class="mobile-nav-link"><img class="app-mark" src="assets/brand/volt.svg" alt=""> PhysBox: Volt</a></li>
+          <li><a href="https://mesh.physbox.io" target="_blank" class="mobile-nav-link"><img class="app-mark" src="assets/brand/mesh.svg" alt=""> PhysBox: Mesh</a></li>
+          <li><a href="https://etch.physbox.io" target="_blank" class="mobile-nav-link"><img class="app-mark" src="assets/brand/etch.svg" alt=""> PhysBox: Etch</a></li>
+
+          <li class="mobile-nav-section-title">Documentation & Guides</li>
+          <li><a href="hardware.html" class="mobile-nav-link"><i class="fas fa-microchip"></i> HIL & Fabrication</a></li>
+          <li><a href="tutorials.html" class="mobile-nav-link"><i class="fas fa-graduation-cap"></i> Tutorials</a></li>
+          <li><a href="blog.html" class="mobile-nav-link active"><i class="fas fa-pen-nib"></i> Blog</a></li>
+          <li><a href="index.html#ai-models" class="mobile-nav-link"><i class="fas fa-robot"></i> AI Models</a></li>
+          <li><a href="index.html#mcp" class="mobile-nav-link"><i class="fas fa-plug"></i> 250 Native MCP Tools</a></li>
+          <li><a href="index.html#tech" class="mobile-nav-link"><i class="fas fa-bolt"></i> Architecture</a></li>
+          <li><a href="index.html#pledge" class="mobile-nav-link"><i class="fas fa-heart"></i> Open Source</a></li>
+
+          <li class="mobile-nav-section-title">Account & Suite</li>
+          <li><a href="pro.html" class="mobile-nav-link"><i class="fas fa-star" style="color: var(--primary);"></i> PhysBox Pro</a></li>
+          <li><a href="download.html" class="mobile-nav-link"><i class="fas fa-download"></i> Downloads</a></li>
+          <li><a href="history.html" class="mobile-nav-link"><i class="fas fa-clock-rotate-left"></i> Job History</a></li>
+          <li><a href="settings.html" class="mobile-nav-link"><i class="fas fa-sliders"></i> Account Settings</a></li>
+          <li><a href="about.html" class="mobile-nav-link"><i class="fas fa-users"></i> About</a></li>
+          <li><a href="contact.html" class="mobile-nav-link"><i class="fas fa-envelope"></i> Contact</a></li>
+        </ul>
+        <div class="mobile-nav-footer">
+          <a href="https://github.com/physbox-io" target="_blank" class="btn btn-primary" style="width: 100%; justify-content: center;">
+            <i class="fab fa-github"></i> Star on GitHub
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <article class="post">
+      <a href="blog.html" class="post-back"><i class="fas fa-arrow-left"></i> All posts</a>
+      <div class="post-meta"><span class="blog-card-tag tag-volt">Volt</span><time datetime="2026-11-25">25 November 2026</time><span>&middot;</span><span>11 min read</span><span>&middot;</span><span>Tom Grek</span></div>
+      <h1 class="post-title">Compiling ngspice to WebAssembly: a 3× Faster SPICE Engine in a Browser Tab</h1>
+      <p class="post-lede">Volt, the PhysBox circuit simulator, runs real ngspice in a web worker—the same C codebase as the desktop tool, with transient, AC and operating-point analyses plus XSPICE digital models all working locally in your tab. Getting it to be fast and trustworthy took two complete engine builds, discovering that our digital code models were accidentally Linux x86 binaries, chasing down a quarter of our runtime vanishing into a nonexistent <code>/proc/meminfo</code>, and learning never to trust ngspice when it tells you a run succeeded.</p>
+      <div class="post-body">
+<h2>Where it started (and why we tore it up)</h2>
+<p>Volt's engine began life as <a href="https://github.com/eelab-dev/EEcircuit-engine">EEcircuit-engine</a>, Danial Chitnis's MIT-licensed packaging of ngspice for the web, and we still vendor it under that name and license even though very little of the original build pipeline is still standing. Today it's <strong>ngspice 46</strong> compiled with <strong>Emscripten 5.0.7</strong> into a single <code>spice.wasm</code> weighing 5,063,832 bytes (1.69 MB gzipped), and it runs roughly 3× faster per solver point than the binary we shipped in May while producing bit-identical waveforms.</p>
+<p>The original build worked the way most people first port a blocking C program to the browser: ngspice is built around an interactive REPL and a blocking main loop, so you compile it with Emscripten's <code>ASYNCIFY</code> and patch <code>EM_ASYNC_JS</code> sleep hooks into <code>control.c</code>, <code>dctran.c</code> and <code>cktop.c</code> so JavaScript gets a chance to breathe mid-simulation. That got us off the ground in May, which was great, except asyncify has to instrument every function that might be on the call stack when a yield happens, and in a sprawling C codebase like ngspice that's almost everything. The binary ballooned to 6.6 MB, and every single transient timestep paid for the stack-unwinding machinery—worse, when I later rebuilt the tree to link in XSPICE, a committed <code>setTimeout</code> variant of the per-timestep yield hook quietly snuck back in and made transients <strong>12× slower</strong>, and even the lighter yield hook cost 1.7×.</p>
+
+<h2>Dropping asyncify for a synchronous worker</h2>
+<p>At some point you step back and ask why you're paying an asyncify tax at all when the engine already lives inside a dedicated Web Worker where nothing else is waiting on that thread. ngspice has a shared-library build mode (<code>--with-ngshared</code>) with a tiny C API—<code>ngSpice_Init</code> to register stdout/stderr callbacks and <code>ngSpice_Command</code> to hand it commands—so we threw out asyncify, deleted the interactive command loop it was pausing, and wrapped the whole engine in two exported C functions:</p>
+<pre><code>EMSCRIPTEN_KEEPALIVE int eesim_init(void)
+{
+    return ngSpice_Init(cb_print, NULL, cb_exit, NULL, NULL, cb_bgrunning, NULL);
+}
+
+EMSCRIPTEN_KEEPALIVE int eesim_command(const char *command)
+{
+    return ngSpice_Command((char *) command);
+}</code></pre>
+<p>The Emscripten link step stays refreshingly short:</p>
+<pre><code>emcc $OPT src/eesim.o src/.libs/libngspice.a "$ICM/libcmstatic.a" -lm $LD_EXTRA \
+  -s ENVIRONMENT="web,worker" -s ALLOW_MEMORY_GROWTH=1 -s MODULARIZE=1 -s EXPORT_ES6=1 \
+  -s EXPORTED_FUNCTIONS='["_eesim_init","_eesim_command","_malloc","_free"]' \
+  -s EXPORTED_RUNTIME_METHODS='["FS","ccall","cwrap"]' \
+  -o src/spice.mjs</code></pre>
+<p>A simulation run is just four synchronous calls against Emscripten's in-memory filesystem: write the netlist to <code>/test.cir</code>, <code>source</code> it, <code>run</code>, and <code>write out.raw</code>. From there the worker parses ngspice's binary raw file straight into <code>Float64Array</code>s, runs <code>remcirc</code> to free the circuit so the WASM heap doesn't slowly leak across runs, and transfers the underlying <code>ArrayBuffer</code>s back to the main thread instead of structured-cloning giant JavaScript arrays (for a 30-net, 20,000-point transient, just switching to transferable buffers cut the worker round trip by about 3× on its own).</p>
+
+<h2>The mystery of the x86-64 XSPICE binaries</h2>
+<p>The first genuinely funny bug in the engine showed up the moment we tried to simulate digital logic—counters, flip-flops, ADC/DAC bridges—using XSPICE code models. Every single one failed with <code>unable to find definition of model</code>, even though all seven <code>.cm</code> code-model files were sitting right there in the repository and getting bundled into the app.</p>
+<p>When we finally ran <code>file</code> on them, it turned out the <code>.cm</code> files shipped with the old build were native <strong>x86-64 Linux ELF shared libraries</strong>. WebAssembly has no <code>dlopen</code> anyway, and it certainly wasn't going to execute x86 machine code inside Chrome, which meant <code>adc_bridge</code>, <code>d_tff</code> and <code>d_and</code> had never actually worked once. Adding insult to injury, ngspice's own <code>.gitignore</code> was hiding some of the generated table code-model sources so a clean checkout wouldn't even compile until we tracked them down.</p>
+<p>The fix was to compile all seven code-model libraries (<code>spice2poly</code>, <code>analog</code>, <code>digital</code>, <code>xtradev</code>, <code>xtraevt</code>, <code>table</code>, <code>tlines</code>) to WASM object files, archive them into a static <code>libcmstatic.a</code>, and add a small static registry (<code>cmstatic.c</code>) that hooks into ngspice's <code>load_opus</code> right before it tries <code>dlopen</code>. The upstream <code>codemodel</code> lines in <code>spinit</code> didn't even need to change—they now resolve directly to linked-in device tables, and deleting the dead ELF <code>.cm</code> files and their base64 wrappers actually shrank the production bundle by 350 kB.</p>
+
+<h2>Hunting down the 3× speedup</h2>
+<p>Dropping asyncify shaved the WASM binary from 6.6 MB down to 5.1 MB and bought us roughly 15% on transient speed, which was nice, but profiling the hot loop showed that ngspice was still burning over 40% of its time doing desktop housekeeping that makes zero sense inside a browser tab:</p>
+<ul>
+  <li><strong>Polling a nonexistent <code>/proc/meminfo</code> (~25% of transient time).</strong> On every single output point of a transient run, ngspice checks how much RAM the machine has left by opening and reading <code>/proc/meminfo</code> through Emscripten's virtual filesystem. Writing a stub <code>/proc/meminfo</code> into MEMFS and adding <code>set no_mem_check</code> to <code>spinit</code> wiped out a full quarter of the runtime in one shot.</li>
+  <li><strong>Crossing the WASM-to-JS boundary to read the clock (~16% of transient time).</strong> Inside <code>NIiter</code>, <code>CKTload</code>, <code>CKTtrunc</code> and <code>DCtran</code>, ngspice calls <code>seconds()</code> multiple times per solver step just to keep its internal <code>rusage</code> timers up to date, and under Emscripten every single one of those calls bounces out to JavaScript to read the clock. Patching <code>seconds()</code> to return <code>0</code> under <code>__EMSCRIPTEN__</code> gave us another 16% for free.</li>
+</ul>
+<p>Here is the warm per-point cost on 40 ms transient slices before and after, with every output vector verified bit-identical to the old engine:</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Circuit</th><th class="num">Asyncify build</th><th class="num">Current build</th></tr></thead>
+  <tbody>
+    <tr><td>Sine into audio load</td><td class="num">11.3 µs</td><td class="num">3.4 µs</td></tr>
+    <tr><td>BJT amplifier</td><td class="num">14.9 µs</td><td class="num">5.2 µs</td></tr>
+    <tr><td>Op-amp amplifier</td><td class="num">16.0 µs</td><td class="num">5.8 µs</td></tr>
+    <tr><td>Class-B amplifier</td><td class="num">15.6 µs</td><td class="num">5.6 µs</td></tr>
+    <tr><td>Buck converter</td><td class="num">20.2 µs</td><td class="num">7.6 µs</td></tr>
+  </tbody>
+</table></div>
+<p>Just as interesting was everything we measured and threw away because it didn't actually help. Turning on KLU, ngspice's fancy sparse matrix solver, made these circuit sizes <strong>5–10% slower</strong> than the default solver because the setup overhead outweighs the fill-in savings on small-to-medium boards, and cranking Emscripten up to <code>-O3 -flto -msimd128</code> bought 3% or less while LTO tacked another 10% onto the binary size, so we left all of it out.</p>
+
+<h2>Fighting a cold WASM JIT</h2>
+<p>Even with a fast binary, a freshly instantiated WebAssembly module starts out sluggish while V8 or SpiderMonkey tiers the hot loops up from baseline to optimizing compilation, so the first hundred or so runs cost roughly 2.5× the steady-state time. In an interactive simulator—and especially in hardware-in-the-loop mode where you're trying to hit a real-time audio buffer—that cold-start stutter is immediately noticeable. Volt now preloads the worker during browser idle time (skipping it on <code>save-data</code> or 2G connections) and quietly runs a mixed warm-up netlist up to 60 times, bailing out the instant a real user request shows up; on the BJT amplifier benchmark, that dropped the first ten 40 ms slices from 31.6 ms each down to 12.9 ms.</p>
+
+<h2>The ways ngspice fails silently (and how it fooled us)</h2>
+<p>If you ever embed ngspice yourself, this is the part that will save you a weekend. When ngspice hits a syntax error, a singular matrix, or a timestep-too-small failure, <strong><code>run</code> still returns cleanly</strong>—there is no exception, no non-zero exit code that bubbles up as a rejection, just an empty result (or a <code>constants</code> plot) while the real error sits quietly in stderr.</p>
+<p>Even more insidious: because our wrapper wrote to <code>/out.raw</code> and read it back on every run, a failed simulation used to leave the <em>previous</em> run's <code>out.raw</code> sitting in MEMFS, which meant you could introduce a typo into your schematic, hit Run, and Volt would happily plot your last good circuit as if nothing had gone wrong. We now guard against that twice: the worker unlinks <code>out.raw</code> before every single run so a failure can never masquerade as stale data, and it parses the <code>Plotname:</code> header line to verify that ngspice actually produced the analysis we asked for (<code>Transient Analysis</code>, <code>AC Analysis</code>, or <code>Operating Point</code>):</p>
+<pre><code>const messages = cleanSpiceMessages(sim.getError());
+const plot = plotNameOf(result?.header);
+const expected = EXPECTED_PLOT[analysis];
+const emptyResult = !result || !result.variableNames || result.variableNames.length === 0;
+const wrongPlot = !!plot &amp;&amp; plot !== expected;
+
+if (emptyResult || wrongPlot) {</code></pre>
+<p>When either check trips, we strip ngspice's startup chatter and translate the remaining stderr lines into a human-readable hint about what's likely wrong with the schematic. A few other sharp edges that bit us along the way:</p>
+<ul>
+  <li><strong>You can't interrupt a synchronous WASM solve from inside the worker.</strong> A <code>setTimeout</code> inside the worker will never fire while C code owns the call stack, so the only real abort is having the main thread call <code>worker.terminate()</code> and spin up a fresh worker (Volt gives normal sims 60 seconds and HIL slices 2 seconds before pulling the plug).</li>
+  <li><strong><code>.options</code> leak between runs</strong> on the same engine instance, so if one preset sets a weird <code>reltol</code> or <code>abstol</code> and you don't reset it, the next schematic inherits it silently.</li>
+  <li><strong>Floating pins turn into singular matrices,</strong> which normal users create constantly while drafting a schematic; Volt's netlister automatically shunts every unconnected pin to ground through a 1 GΩ resistor before ngspice ever sees the deck.</li>
+  <li><strong>ngspice's line parser truncates around 1,024 characters,</strong> which blew up our hardware-in-the-loop <code>.ic</code> state-carryover lines on larger circuits until we started wrapping <code>.ic</code> statements at eight nodes per card.</li>
+  <li><strong>OpenMP is compiled out,</strong> so <code>num_threads</code> in <code>spinit</code> is a complete no-op in the browser build.</li>
+</ul>
+
+<h2>From schematic graph to netlist, and out to real silicon</h2>
+<p>On the frontend, Volt's schematic is a node graph where <code>generateSpiceNetlist</code> merges wires, junctions and named nets with union-find, pins ground to node <code>0</code>, emits one DC source per power rail, and dispatches each component to its own emitter (34 of them, one file per part so adding a new part doesn't turn into a 2,000-line switch statement). For AC sweeps we append <code> AC 1</code> directly to the chosen source card—even after a <code>SINE(...)</code> or <code>PULSE(...)</code>—so you can pull up a Bode plot without rewiring your schematic, and transient step sizes adapt automatically to the circuit (50 µs for audio circuits to clear 20 kHz Nyquist, or capped at 1/(20·f<sub>max</sub>) whenever something is oscillating above 50 Hz).</p>
+<p>All of that performance work wasn't just academic either, because the same WASM engine drives Volt's hardware-in-the-loop mode talking to a physical ESP32 over WebSocket and UART, cutting simulated time into 40 ms slices against a 240 ms buffer target, carrying <code>.ic</code> node voltages forward from slice to slice, caching up to 256 repeated slices so steady-state segments don't re-solve, thresholding digital outputs at 1.65 V, and resampling speaker nodes to 16 kHz PCM so you actually hear the simulated circuit coming out of real silicon. The same engine also runs in lock-step with <a href="blog-zero-sample-vibro-acoustics.html">Mesh's physics</a> in 10 ms slices—reading motor phase current straight off the coil rather than inserting dummy 0 V sources—so a simulated H-bridge or stepper driver in Volt can physically spin a simulated NEMA 17 motor in Mesh.</p>
+
+<h2>Numbers, for reference</h2>
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td>ngspice</td><td class="num">46</td></tr>
+    <tr><td>Emscripten</td><td class="num">5.0.7</td></tr>
+    <tr><td><code>spice.wasm</code></td><td class="num">5.06 MB (1.69 MB gzip)</td></tr>
+    <tr><td>Clean engine build</td><td class="num">~6 min</td></tr>
+    <tr><td>XSPICE code-model libraries linked</td><td class="num">7</td></tr>
+    <tr><td>Analyses Volt emits</td><td class="num">.tran, .ac, .op</td></tr>
+  </tbody>
+</table></div>
+      </div>
+      <aside class="post-cta">
+        <h2>Try it in your browser</h2>
+        <p>Open Volt, drop in a few parts, and run a transient or a Bode sweep. ngspice runs locally in your tab, and the circuit never leaves your machine.</p>
+        <div class="cta-actions">
+          <a href="https://volt.physbox.io" class="btn btn-primary" target="_blank"><i class="fas fa-play"></i> Open Volt</a>
+          <a href="https://github.com/physbox-io" target="_blank" class="btn btn-secondary"><i class="fab fa-github"></i> Source on GitHub</a>
+        </div>
+      </aside>
+    </article>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="footer-logo">physbox<span style="color: var(--primary);">.</span>io</div>
+          <p class="footer-desc">A premium scientific and craft sandbox suite. Open-source, browser-based, high-fidelity
+            simulators for engineers, students, and makers.</p>
+        </div>
+        <div class="footer-links">
+          <h4>Simulators &amp; Tools</h4>
+          <ul>
+            <li><a href="https://volt.physbox.io">PhysBox: Volt</a></li>
+            <li><a href="https://mesh.physbox.io">PhysBox: Mesh</a></li>
+            <li><a href="https://etch.physbox.io">PhysBox: Etch</a></li>
+          </ul>
+        </div>
+        <div class="footer-links">
+          <h4>Developer &amp; Learn</h4>
+          <ul>
+            <li><a href="tutorials.html"><i class="fas fa-graduation-cap"></i> Tutorials &amp; Guides</a></li>
+            <li><a href="blog.html"><i class="fas fa-pen-nib"></i> Blog</a></li>
+            <li><a href="hardware.html"><i class="fas fa-microchip"></i> HIL &amp; Physical Fabrication</a></li>
+            <li><a href="pro.html"><i class="fas fa-star"></i> PhysBox Pro</a></li>
+            <li><a href="about.html"><i class="fas fa-users"></i> About the Team</a></li>
+            <li><a href="https://github.com/physbox-io" target="_blank"><i class="fab fa-github"></i> GitHub</a></li>
+            <li><a href="license.html"><i class="fas fa-scale-balanced"></i> PPPL License</a></li>
+            <li><a href="privacy.html"><i class="fas fa-user-shield"></i> Privacy Policy</a></li>
+            <li><a href="terms.html"><i class="fas fa-file-contract"></i> Terms of Service</a></li>
+            <li><a href="contact.html"><i class="fas fa-envelope"></i> Contact</a></li>
+          </ul>
+        </div>
+        <div class="footer-newsletter">
+          <h4>Stay Updated</h4>
+          <p>Receive updates about new preset libraries and simulator components.</p>
+          <form class="newsletter-form" id="newsletter-form">
+            <input type="email" placeholder="Enter your email" class="newsletter-input" required
+              id="newsletter-email">
+            <button type="submit" class="newsletter-btn" id="newsletter-submit"><i
+                class="fas fa-arrow-right"></i></button>
+          </form>
+        </div>
+      </div>
+
+      <div class="footer-colophon-vignette" aria-hidden="true">
+        <picture>
+          <source srcset="assets/tigers/footer-tiger-sketch.webp" type="image/webp">
+          <img src="assets/tigers/footer-tiger-sketch.png" alt="" class="footer-colophon-img" loading="lazy">
+        </picture>
+      </div>
+
+      <div class="footer-bottom">
+        <p class="footer-copy">&copy; 2026 physbox.io. Licensed under <a href="license.html" style="color: inherit; text-decoration: underline;">PPPL-1.0</a> &middot; <a href="privacy.html" style="color: inherit; text-decoration: underline;">Privacy</a> &middot; <a href="terms.html" style="color: inherit; text-decoration: underline;">Terms</a></p>
+        <div class="footer-social">
+          <a href="https://github.com/physbox-io" target="_blank" class="social-link" aria-label="PhysBox on GitHub"><i class="fab fa-github"></i></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js?v=20261120b"></script>
+  <script src="auth.js?v=20261120b"></script>
+</body>
+
+</html>

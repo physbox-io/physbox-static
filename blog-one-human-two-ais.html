@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>When Code Stops Being the Bottleneck: 2,900 Commits Building PhysBox with AI Agents | PhysBox Blog</title>
+
+  <link rel="canonical" href="https://physbox.io/blog-one-human-two-ais.html">
+  <meta name="description" content="Seven months, ten repos and roughly 2,900 commits, about 72% co-authored by Claude. What actually changes in software engineering when typing code stops being the bottleneck and verification, taste and physical reality take over.">
+  <meta name="keywords" content="AI pair programming, Claude Code, AI coding agents, solo developer, WebAssembly, simulation software, git worktrees, CI gates, PhysBox">
+  <meta name="author" content="Tom Grek">
+
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://physbox.io/blog-one-human-two-ais.html">
+  <meta property="og:title" content="When Code Stops Being the Bottleneck: 2,900 Commits Building PhysBox with AI Agents | PhysBox Blog">
+  <meta property="og:description" content="Seven months, ten repos and roughly 2,900 commits, about 72% co-authored by Claude. What actually changes in software engineering when typing code stops being the bottleneck and verification, taste and physical reality take over.">
+  <meta property="og:image" content="https://physbox.io/assets/mesh_showcase.png">
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:title" content="When Code Stops Being the Bottleneck: 2,900 Commits Building PhysBox with AI Agents | PhysBox Blog">
+  <meta property="twitter:description" content="Seven months, ten repos and roughly 2,900 commits, about 72% co-authored by Claude. What actually changes in software engineering when typing code stops being the bottleneck and verification, taste and physical reality take over.">
+  <meta property="twitter:image" content="https://physbox.io/assets/mesh_showcase.png">
+  <link rel="alternate" type="application/rss+xml" title="PhysBox Blog" href="https://physbox.io/feed.xml">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "When Code Stops Being the Bottleneck: 2,900 Commits Building PhysBox with AI Agents",
+  "description": "Seven months, ten repos and roughly 2,900 commits, about 72% co-authored by Claude. What actually changes in software engineering when typing code stops being the bottleneck and verification, taste and physical reality take over.",
+  "datePublished": "2026-12-02",
+  "dateModified": "2026-12-02",
+  "author": {
+    "@type": "Person",
+    "name": "Tom Grek",
+    "url": "https://physbox.io/about.html"
+  },
+  "publisher": {
+    "@id": "https://physbox.io/#organization"
+  },
+  "image": "https://physbox.io/assets/mesh_showcase.png",
+  "mainEntityOfPage": "https://physbox.io/blog-one-human-two-ais.html"
+}
+  </script>
+
+  <link rel="stylesheet" href="styles.css?v=20261203a">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+  <canvas id="canvas-bg"></canvas>
+
+  <header id="main-header">
+    <div class="container">
+      <a href="index.html" class="logo-link" id="nav-logo-link">
+        <img src="assets/physbox_logo.png" alt="PhysBox Logo" class="logo-img">
+        <span class="logo-text">physbox<span class="logo-dot">.</span>io</span>
+      </a>
+      <nav>
+        <ul>
+          <li><a href="index.html#suite" id="nav-link-main-suite">Simulators</a></li>
+          <li><a href="hardware.html" id="nav-link-hardware">HIL &amp; Fabrication</a></li>
+          <li><a href="tutorials.html" id="nav-link-tutorials">Tutorials</a></li>
+          <li><a href="index.html#mcp" id="nav-link-mcp">MCP</a></li>
+          <li><a href="pro.html" id="nav-link-pro">Pro</a></li>
+          <li><a href="blog.html" id="nav-link-blog" class="active">Blog</a></li>
+          <li><a href="about.html" id="nav-link-about">About</a></li>
+          <li><a href="contact.html" id="nav-link-contact">Contact</a></li>
+          <li id="nav-account"></li>
+          <li><a href="https://github.com/physbox-io" target="_blank" class="nav-cta" id="nav-btn-github"><i
+                class="fab fa-github"></i> GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Navigation Menu" aria-expanded="false" aria-controls="mobile-nav-drawer">
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="mobile-nav-drawer" id="mobile-nav-drawer" aria-hidden="true">
+    <div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
+    <div class="mobile-nav-panel">
+      <div class="mobile-nav-header">
+        <span class="mobile-nav-brand">Navigation</span>
+        <button type="button" class="mobile-nav-close" id="mobile-nav-close" aria-label="Close menu">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+      <div class="mobile-nav-scroll">
+        <ul class="mobile-nav-list">
+          <li class="mobile-nav-section-title">Simulators</li>
+          <li><a href="index.html#suite" class="mobile-nav-link"><i class="fas fa-layer-group"></i> All Simulators</a></li>
+          <li><a href="https://volt.physbox.io" target="_blank" class="mobile-nav-link"><img class="app-mark" src="assets/brand/volt.svg" alt=""> PhysBox: Volt</a></li>
+          <li><a href="https://mesh.physbox.io" target="_blank" class="mobile-nav-link"><img class="app-mark" src="assets/brand/mesh.svg" alt=""> PhysBox: Mesh</a></li>
+          <li><a href="https://etch.physbox.io" target="_blank" class="mobile-nav-link"><img class="app-mark" src="assets/brand/etch.svg" alt=""> PhysBox: Etch</a></li>
+
+          <li class="mobile-nav-section-title">Documentation & Guides</li>
+          <li><a href="hardware.html" class="mobile-nav-link"><i class="fas fa-microchip"></i> HIL & Fabrication</a></li>
+          <li><a href="tutorials.html" class="mobile-nav-link"><i class="fas fa-graduation-cap"></i> Tutorials</a></li>
+          <li><a href="blog.html" class="mobile-nav-link active"><i class="fas fa-pen-nib"></i> Blog</a></li>
+          <li><a href="index.html#ai-models" class="mobile-nav-link"><i class="fas fa-robot"></i> AI Models</a></li>
+          <li><a href="index.html#mcp" class="mobile-nav-link"><i class="fas fa-plug"></i> 250 Native MCP Tools</a></li>
+          <li><a href="index.html#tech" class="mobile-nav-link"><i class="fas fa-bolt"></i> Architecture</a></li>
+          <li><a href="index.html#pledge" class="mobile-nav-link"><i class="fas fa-heart"></i> Open Source</a></li>
+
+          <li class="mobile-nav-section-title">Account & Suite</li>
+          <li><a href="pro.html" class="mobile-nav-link"><i class="fas fa-star" style="color: var(--primary);"></i> PhysBox Pro</a></li>
+          <li><a href="download.html" class="mobile-nav-link"><i class="fas fa-download"></i> Downloads</a></li>
+          <li><a href="history.html" class="mobile-nav-link"><i class="fas fa-clock-rotate-left"></i> Job History</a></li>
+          <li><a href="settings.html" class="mobile-nav-link"><i class="fas fa-sliders"></i> Account Settings</a></li>
+          <li><a href="about.html" class="mobile-nav-link"><i class="fas fa-users"></i> About</a></li>
+          <li><a href="contact.html" class="mobile-nav-link"><i class="fas fa-envelope"></i> Contact</a></li>
+        </ul>
+        <div class="mobile-nav-footer">
+          <a href="https://github.com/physbox-io" target="_blank" class="btn btn-primary" style="width: 100%; justify-content: center;">
+            <i class="fab fa-github"></i> Star on GitHub
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <article class="post">
+      <a href="blog.html" class="post-back"><i class="fas fa-arrow-left"></i> All posts</a>
+      <div class="post-meta"><span class="blog-card-tag ">Build Story</span><time datetime="2026-12-02">2 December 2026</time><span>&middot;</span><span>9 min read</span><span>&middot;</span><span>Tom Grek</span></div>
+      <h1 class="post-title">When Code Stops Being the Bottleneck: 2,900 Commits Building PhysBox with AI Agents</h1>
+      <p class="post-lede">PhysBox is a browser EDA tool, a MuJoCo physics and CAD sandbox, a laser and CNC studio, two native desktop ports, an MCP server and a cloud API, and somehow one person maintains all of it. The interesting part isn't the specific models I use—it's what happens to the rest of software engineering the moment writing code stops being the slow step.</p>
+      <div class="post-body">
+<h2>The numbers, pulled from git</h2>
+<p>The first commit to Volt, the circuit simulator, landed on 4 May 2026, and seven months later the codebase has sprawl that would normally belong to a small company rather than a guy with a couple of terminals open:</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Repo</th><th>What it is</th><th class="num">Commits</th><th class="num">First commit</th></tr></thead>
+  <tbody>
+    <tr><td>mesh</td><td>MuJoCo physics, CAD, molds, acoustics</td><td class="num">1,849</td><td class="num">2026-05-19</td></tr>
+    <tr><td>physbox_mcp</td><td>MCP server for AI agents</td><td class="num">306</td><td class="num">2026-07-05</td></tr>
+    <tr><td>volt</td><td>EDA, SPICE, PCB milling</td><td class="num">283</td><td class="num">2026-05-04</td></tr>
+    <tr><td>etch</td><td>Laser and CNC vector studio</td><td class="num">199</td><td class="num">2026-08-09</td></tr>
+    <tr><td>physbox_static</td><td>This website</td><td class="num">79</td><td class="num">2026-05-28</td></tr>
+    <tr><td>mesh_desktop</td><td>Native C++20 build of Mesh</td><td class="num">57</td><td class="num">2026-08-16</td></tr>
+    <tr><td>machining</td><td>Shared GRBL machine package</td><td class="num">56</td><td class="num">2026-09-14</td></tr>
+    <tr><td>physbox_api</td><td>Accounts, cloud saves, job archive</td><td class="num">38</td><td class="num">2026-08-11</td></tr>
+    <tr><td>volt_desktop</td><td>Native C++20 build of Volt</td><td class="num">19</td><td class="num">2026-08-22</td></tr>
+    <tr><td>ui</td><td>Shared design tokens and components</td><td class="num">17</td><td class="num">2026-09-06</td></tr>
+  </tbody>
+</table></div>
+<p>Altogether that's roughly 2,900 commits, with 2,082 of them carrying a <code>Co-Authored-By: Claude</code> trailer (about 72%, though I also use Gemini heavily for frontend and review work), and Mesh alone now sits at around 365,000 lines of TypeScript in <code>src/</code> plus another 140,000 lines of tests.</p>
+<p>What actually surprised me when I pulled the git stats wasn't the total, it was the curve: Mesh had 8 commits in May and 31 in August, then jumped to 191 in September, 720 in October, and 794 in November, peaking on 28 November when 142 commits landed in a single day. Obviously no human types that fast, and I wasn't suddenly working twenty-hour days either—the rate shot up once I stopped working sequentially with one assistant and started running work in parallel, which quietly changed almost every assumption I had about what "building software" feels like.</p>
+
+<h2>When typing gets cheap, everything else gets loud</h2>
+<p>Almost every engineering habit we've built over the last forty years assumes that writing code is the scarce resource, so you spend days debating whether a feature is worth implementing, you reuse awkward abstractions to avoid typing boilerplate, and you only build the one simulator you can afford to staff. Once you can spin up five sessions at once and have a working prototype of a mold-making pipeline or a cloth solver by dinner, the bottleneck moves somewhere else completely—suddenly the hard parts are knowing whether the output is actually right, keeping ten repos from drifting out of sync with each other, and having enough taste to throw away a working feature that feels terrible to use.</p>
+<p>For most of the summer I worked the way everyone starts out, with one chat open on one task, reading the diff, testing it, and moving on to the next thing. The October inflection point happened when I started giving each agent session its own <a href="https://git-scm.com/docs/git-worktree">git worktree</a> so they could work on separate branches without stepping on each other—right now Mesh has 77 worktrees registered, and my home directory has 40 of them just for the cloth and garment simulator (<code>mesh-cloth-sleeves</code>, <code>mesh-cloth-lining</code>, <code>mesh-cloth-webgpu</code>, and so on).</p>
+<p>Working like that feels less like pair programming and more like running a slightly chaotic workshop where five apprentices are building different subassemblies at the same time, and a few mechanical git rules came out of it purely because I learned them the hard way:</p>
+<ul>
+  <li><strong>Stage explicit paths and never run <code>git add -A</code>,</strong> because another session may be halfway through editing an unrelated file in the same tree and a blanket add will quietly sweep its half-finished work into your commit.</li>
+  <li><strong>Stop the moment a file changes underneath you mid-edit,</strong> since that almost always means two sessions ended up in the same worktree and pushing through it just turns into two agents silently reverting each other's changes.</li>
+  <li><strong>Land interleaved work as a single commit that actually builds,</strong> rather than trying to carve it up after the fact to make the git log look tidy, because surgically split commits almost always leave half-compiling states in the middle of the history.</li>
+</ul>
+
+<h2>Verification becomes the whole game</h2>
+<p>One of the first things you learn when you hand real volume to AI agents is that an agent will tell you with complete, serene confidence that the tests pass—sometimes because it ran them, sometimes because it ran a subset that didn't cover what it broke, and occasionally because the command itself silently did nothing. You can't solve that by asking the agent to be more careful, any more than you'd run a human team on honour-system deploys; you have to put a dumb, stubborn machine in the way.</p>
+<p>Up until 18 September nothing actually ran Volt's test suite before a deploy, which was fine right up until it wasn't. Now Volt, Mesh and Etch all deploy from a <code>deploy</code> branch rather than <code>main</code>, with a GitHub Actions workflow running typecheck, lint and vitest on every push to <code>main</code> and only fast-forwarding <code>deploy</code> when the whole run goes green, while Google Cloud Build watches <code>deploy</code> and builds the container from there.</p>
+<p>Even your gates can lie to you if you aren't paying attention, though—there's a Vite/TypeScript trap here that fooled more than one session before we caught it. In a Vite project whose root <code>tsconfig.json</code> is a solution file (<code>"files": []</code> plus project references), running <code>npx tsc --noEmit</code> type-checks literally zero files and exits 0, and on 21 September it happily waved through a Mesh build with a real type error sitting right inside it; <code>tsc -b</code> (<code>npm run typecheck</code>) is the only command that actually walks the referenced projects.</p>
+<p>The same principle applies to cross-repo facts, because agents are great at updating the file in front of them and completely blind to the fact that the same number is hardcoded somewhere else. This website advertises how many MCP tools PhysBox exposes in about twenty different places, and it went embarrassingly stale twice—saying 81 when the server had 151, and then 151 when it had 220—so now <code>tests/test_tool_count.py</code> in the MCP repo holds the exact figures this site prints and breaks CI the moment they drift apart (today it says 250). Any fact that lives in two places eventually needs a test that owns both of them.</p>
+
+<h2>Institutional memory for a team with amnesia</h2>
+<p>Something broader that took me a few months to really appreciate is what it means to collaborate with coworkers who wake up every morning with zero memory of yesterday. On a human team, a lot of engineering discipline lives in folklore—someone remembers that ngspice returns exit code 0 when a netlist fails to parse, or that Windows MSVC doesn't transitively include <code>&lt;algorithm&gt;</code> the way GCC does, and they mention it in code review before it bites anyone twice.</p>
+<p>An AI agent doesn't have folklore, so every time one makes the same mistake twice you have a choice: get annoyed and correct it in chat for the third time, or write the rule down somewhere permanent—a repo's <code>CLAUDE.md</code>, a cross-repo engineering wiki, or better yet a regression test that makes the mistake impossible. Over seven months that turned into a surprisingly clean habit, because forcing yourself to write down every sharp edge so a blank-slate agent won't step on it ends up making the codebase much easier for a human (including future-me, six weeks later) to pick back up too.</p>
+
+<h2>Physical reality doesn't care how confident the diff looks</h2>
+<p>A lot of software can hide behind mocks and green test suites for a long time, which is one reason AI-generated code can look deceptively finished in purely digital apps. PhysBox is a little less forgiving because Volt mills PCBs, Etch drives laser cutters and routers, and Mesh exports to both, meaning all three apps stream G-code over WebSerial to real GRBL machines with spinning cutters—and a bug in a motion planner doesn't just throw a console error, it snaps an endmill or drives a bit into your spoilboard.</p>
+<p>Every probe operation, for instance, is a <code>G38.2</code> move that only stops when the probe circuit closes, so if the alligator clip popped off the bit, the circuit never closes and the Z axis will cheerfully bury the cutter into the workpiece for the entire search distance. All three apps now refuse to Z-zero or bed-probe until the operator has touched the bit to the work once on that connection so the controller has actually reported the probe pin closing, and the search distance itself is hard-capped at 10&nbsp;mm.</p>
+<p>You end up with the same paranoia when an agent drives the machine over MCP: anything that moves an axis requires a human to arm the machine with a click in the UI that the agent physically can't reach, and every argument gets validated before it touches the serial port—though "strict" still has to be realistic about how agents behave, because an early validator rejected <code>"0.1"</code> for being a string when LLMs send a tenth of a millimetre as a string roughly half the time.</p>
+<p>Even on the purely simulated side, reality is a good antidote to trusting return codes. When ngspice can't solve a netlist it doesn't throw an exception; it resolves cleanly with an empty plot, and because the raw file was written and read on every run, a failed simulation used to quietly hand back the <em>previous</em> run's waveform until we started deleting the old file before every run and verifying the plot header against the requested analysis (<a href="blog-ngspice-webassembly.html">the ngspice post</a> has the full story).</p>
+
+<h2>What the human actually ends up doing</h2>
+<p>The <a href="about.html">About page</a> jokes that my job is arbitrating git merge disputes between Claude and Gemini and paying the API bills, which isn't completely untrue, though the real day-to-day job is a bit weirder and more physical than I expected when I started:</p>
+<ul>
+  <li><strong>Deciding what "done" actually means,</strong> because for tools like these "done" is a milled circuit board, a cut piece of birch plywood, a cast bronze part or a marimba bar that actually rings in tune—and tests passing is just the entry fee to finding out whether the real thing works.</li>
+  <li><strong>Editing the front end with real taste,</strong> since UI and interaction design are still where agents are weakest, happily adding three nested modals and a wall of badges if you don't push back and simplify things.</li>
+  <li><strong>Closing the physical loop,</strong> which mostly means clamping stock onto the bed, soldering up a test board, running the job, and bringing back what broke or felt off so the next iteration is grounded in something real.</li>
+  <li><strong>Maintaining the invariants,</strong> turning every recurring mistake into a CI gate, a shared package, or a line in <code>CLAUDE.md</code> so the system gets sturdier as it grows instead of wobblier.</li>
+</ul>
+<p>If there's a bigger takeaway from 2,900 commits, it's that building with agents doesn't feel like handing your job to a magic box—it feels like suddenly having the bandwidth of a small engineering department while still being the one person on the hook for whether the product is coherent, fast, safe, and actually worth using. I couldn't have built this suite alone in seven years, let alone seven months, and the parts that made it hold together had very little to do with clever prompting and almost everything to do with CI gates, written rules, and checking the software against the physical world.</p>
+      </div>
+      <aside class="post-cta">
+        <h2>Try it in your browser</h2>
+        <p>Everything described here is live. Open a simulator: there's nothing to install and no account needed.</p>
+        <div class="cta-actions">
+          <a href="index.html#suite" class="btn btn-primary" target="_blank"><i class="fas fa-play"></i> Launch the simulators</a>
+          <a href="https://github.com/physbox-io" target="_blank" class="btn btn-secondary"><i class="fab fa-github"></i> Source on GitHub</a>
+        </div>
+      </aside>
+    </article>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="footer-logo">physbox<span style="color: var(--primary);">.</span>io</div>
+          <p class="footer-desc">A premium scientific and craft sandbox suite. Open-source, browser-based, high-fidelity
+            simulators for engineers, students, and makers.</p>
+        </div>
+        <div class="footer-links">
+          <h4>Simulators &amp; Tools</h4>
+          <ul>
+            <li><a href="https://volt.physbox.io">PhysBox: Volt</a></li>
+            <li><a href="https://mesh.physbox.io">PhysBox: Mesh</a></li>
+            <li><a href="https://etch.physbox.io">PhysBox: Etch</a></li>
+          </ul>
+        </div>
+        <div class="footer-links">
+          <h4>Developer &amp; Learn</h4>
+          <ul>
+            <li><a href="tutorials.html"><i class="fas fa-graduation-cap"></i> Tutorials &amp; Guides</a></li>
+            <li><a href="blog.html"><i class="fas fa-pen-nib"></i> Blog</a></li>
+            <li><a href="hardware.html"><i class="fas fa-microchip"></i> HIL &amp; Physical Fabrication</a></li>
+            <li><a href="pro.html"><i class="fas fa-star"></i> PhysBox Pro</a></li>
+            <li><a href="about.html"><i class="fas fa-users"></i> About the Team</a></li>
+            <li><a href="https://github.com/physbox-io" target="_blank"><i class="fab fa-github"></i> GitHub</a></li>
+            <li><a href="license.html"><i class="fas fa-scale-balanced"></i> PPPL License</a></li>
+            <li><a href="privacy.html"><i class="fas fa-user-shield"></i> Privacy Policy</a></li>
+            <li><a href="terms.html"><i class="fas fa-file-contract"></i> Terms of Service</a></li>
+            <li><a href="contact.html"><i class="fas fa-envelope"></i> Contact</a></li>
+          </ul>
+        </div>
+        <div class="footer-newsletter">
+          <h4>Stay Updated</h4>
+          <p>Receive updates about new preset libraries and simulator components.</p>
+          <form class="newsletter-form" id="newsletter-form">
+            <input type="email" placeholder="Enter your email" class="newsletter-input" required
+              id="newsletter-email">
+            <button type="submit" class="newsletter-btn" id="newsletter-submit"><i
+                class="fas fa-arrow-right"></i></button>
+          </form>
+        </div>
+      </div>
+
+      <div class="footer-colophon-vignette" aria-hidden="true">
+        <picture>
+          <source srcset="assets/tigers/footer-tiger-sketch.webp" type="image/webp">
+          <img src="assets/tigers/footer-tiger-sketch.png" alt="" class="footer-colophon-img" loading="lazy">
+        </picture>
+      </div>
+
+      <div class="footer-bottom">
+        <p class="footer-copy">&copy; 2026 physbox.io. Licensed under <a href="license.html" style="color: inherit; text-decoration: underline;">PPPL-1.0</a> &middot; <a href="privacy.html" style="color: inherit; text-decoration: underline;">Privacy</a> &middot; <a href="terms.html" style="color: inherit; text-decoration: underline;">Terms</a></p>
+        <div class="footer-social">
+          <a href="https://github.com/physbox-io" target="_blank" class="social-link" aria-label="PhysBox on GitHub"><i class="fab fa-github"></i></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js?v=20261120b"></script>
+  <script src="auth.js?v=20261120b"></script>
+</body>
+
+</html>

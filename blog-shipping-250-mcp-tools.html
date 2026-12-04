@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shipping 250 MCP Tools: What I Learned Letting AI Agents Drive a Simulator (and a CNC Machine) | PhysBox Blog</title>
+
+  <link rel="canonical" href="https://physbox.io/blog-shipping-250-mcp-tools.html">
+  <meta name="description" content="Lessons from 157 releases of the PhysBox MCP server: relaying tool calls into a browser tab, timeouts that tell the agent not to retry, an arm tool that can&#x27;t arm, docs that drift, and what 250 tool descriptions cost in context.">
+  <meta name="keywords" content="MCP server, Model Context Protocol, AI agent tools, Claude MCP, FastMCP, tool design, LLM tool descriptions, CNC safety, AI agents hardware, browser automation">
+  <meta name="author" content="Tom Grek">
+
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://physbox.io/blog-shipping-250-mcp-tools.html">
+  <meta property="og:title" content="Shipping 250 MCP Tools: What I Learned Letting AI Agents Drive a Simulator (and a CNC Machine) | PhysBox Blog">
+  <meta property="og:description" content="Lessons from 157 releases of the PhysBox MCP server: relaying tool calls into a browser tab, timeouts that tell the agent not to retry, an arm tool that can&#x27;t arm, docs that drift, and what 250 tool descriptions cost in context.">
+  <meta property="og:image" content="https://physbox.io/assets/mesh_showcase.png">
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:title" content="Shipping 250 MCP Tools: What I Learned Letting AI Agents Drive a Simulator (and a CNC Machine) | PhysBox Blog">
+  <meta property="twitter:description" content="Lessons from 157 releases of the PhysBox MCP server: relaying tool calls into a browser tab, timeouts that tell the agent not to retry, an arm tool that can&#x27;t arm, docs that drift, and what 250 tool descriptions cost in context.">
+  <meta property="twitter:image" content="https://physbox.io/assets/mesh_showcase.png">
+  <link rel="alternate" type="application/rss+xml" title="PhysBox Blog" href="https://physbox.io/feed.xml">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Shipping 250 MCP Tools: What I Learned Letting AI Agents Drive a Simulator (and a CNC Machine)",
+  "description": "Lessons from 157 releases of the PhysBox MCP server: relaying tool calls into a browser tab, timeouts that tell the agent not to retry, an arm tool that can't arm, docs that drift, and what 250 tool descriptions cost in context.",
+  "datePublished": "2026-12-01",
+  "dateModified": "2026-12-01",
+  "author": {
+    "@type": "Person",
+    "name": "Tom Grek",
+    "url": "https://physbox.io/about.html"
+  },
+  "publisher": {
+    "@id": "https://physbox.io/#organization"
+  },
+  "image": "https://physbox.io/assets/mesh_showcase.png",
+  "mainEntityOfPage": "https://physbox.io/blog-shipping-250-mcp-tools.html"
+}
+  </script>
+
+  <link rel="stylesheet" href="styles.css?v=20261203a">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+  <canvas id="canvas-bg"></canvas>
+
+  <header id="main-header">
+    <div class="container">
+      <a href="index.html" class="logo-link" id="nav-logo-link">
+        <img src="assets/physbox_logo.png" alt="PhysBox Logo" class="logo-img">
+        <span class="logo-text">physbox<span class="logo-dot">.</span>io</span>
+      </a>
+      <nav>
+        <ul>
+          <li><a href="index.html#suite" id="nav-link-main-suite">Simulators</a></li>
+          <li><a href="hardware.html" id="nav-link-hardware">HIL &amp; Fabrication</a></li>
+          <li><a href="tutorials.html" id="nav-link-tutorials">Tutorials</a></li>
+          <li><a href="index.html#mcp" id="nav-link-mcp">MCP</a></li>
+          <li><a href="pro.html" id="nav-link-pro">Pro</a></li>
+          <li><a href="blog.html" id="nav-link-blog" class="active">Blog</a></li>
+          <li><a href="about.html" id="nav-link-about">About</a></li>
+          <li><a href="contact.html" id="nav-link-contact">Contact</a></li>
+          <li id="nav-account"></li>
+          <li><a href="https://github.com/physbox-io" target="_blank" class="nav-cta" id="nav-btn-github"><i
+                class="fab fa-github"></i> GitHub</a></li>
+        </ul>
+      </nav>
+      <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Navigation Menu" aria-expanded="false" aria-controls="mobile-nav-drawer">
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="mobile-nav-drawer" id="mobile-nav-drawer" aria-hidden="true">
+    <div class="mobile-nav-backdrop" id="mobile-nav-backdrop"></div>
+    <div class="mobile-nav-panel">
+      <div class="mobile-nav-header">
+        <span class="mobile-nav-brand">Navigation</span>
+        <button type="button" class="mobile-nav-close" id="mobile-nav-close" aria-label="Close menu">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+      <div class="mobile-nav-scroll">
+        <ul class="mobile-nav-list">
+          <li class="mobile-nav-section-title">Simulators</li>
+          <li><a href="index.html#suite" class="mobile-nav-link"><i class="fas fa-layer-group"></i> All Simulators</a></li>
+          <li><a href="https://volt.physbox.io" target="_blank" class="mobile-nav-link"><img class="app-mark" src="assets/brand/volt.svg" alt=""> PhysBox: Volt</a></li>
+          <li><a href="https://mesh.physbox.io" target="_blank" class="mobile-nav-link"><img class="app-mark" src="assets/brand/mesh.svg" alt=""> PhysBox: Mesh</a></li>
+          <li><a href="https://etch.physbox.io" target="_blank" class="mobile-nav-link"><img class="app-mark" src="assets/brand/etch.svg" alt=""> PhysBox: Etch</a></li>
+
+          <li class="mobile-nav-section-title">Documentation & Guides</li>
+          <li><a href="hardware.html" class="mobile-nav-link"><i class="fas fa-microchip"></i> HIL & Fabrication</a></li>
+          <li><a href="tutorials.html" class="mobile-nav-link"><i class="fas fa-graduation-cap"></i> Tutorials</a></li>
+          <li><a href="blog.html" class="mobile-nav-link active"><i class="fas fa-pen-nib"></i> Blog</a></li>
+          <li><a href="index.html#ai-models" class="mobile-nav-link"><i class="fas fa-robot"></i> AI Models</a></li>
+          <li><a href="index.html#mcp" class="mobile-nav-link"><i class="fas fa-plug"></i> 250 Native MCP Tools</a></li>
+          <li><a href="index.html#tech" class="mobile-nav-link"><i class="fas fa-bolt"></i> Architecture</a></li>
+          <li><a href="index.html#pledge" class="mobile-nav-link"><i class="fas fa-heart"></i> Open Source</a></li>
+
+          <li class="mobile-nav-section-title">Account & Suite</li>
+          <li><a href="pro.html" class="mobile-nav-link"><i class="fas fa-star" style="color: var(--primary);"></i> PhysBox Pro</a></li>
+          <li><a href="download.html" class="mobile-nav-link"><i class="fas fa-download"></i> Downloads</a></li>
+          <li><a href="history.html" class="mobile-nav-link"><i class="fas fa-clock-rotate-left"></i> Job History</a></li>
+          <li><a href="settings.html" class="mobile-nav-link"><i class="fas fa-sliders"></i> Account Settings</a></li>
+          <li><a href="about.html" class="mobile-nav-link"><i class="fas fa-users"></i> About</a></li>
+          <li><a href="contact.html" class="mobile-nav-link"><i class="fas fa-envelope"></i> Contact</a></li>
+        </ul>
+        <div class="mobile-nav-footer">
+          <a href="https://github.com/physbox-io" target="_blank" class="btn btn-primary" style="width: 100%; justify-content: center;">
+            <i class="fab fa-github"></i> Star on GitHub
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <article class="post">
+      <a href="blog.html" class="post-back"><i class="fas fa-arrow-left"></i> All posts</a>
+      <div class="post-meta"><span class="blog-card-tag ">MCP</span><time datetime="2026-12-01">1 December 2026</time><span>&middot;</span><span>12 min read</span><span>&middot;</span><span>Tom Grek</span></div>
+      <h1 class="post-title">Shipping 250 MCP Tools: What I Learned Letting AI Agents Drive a Simulator (and a CNC Machine)</h1>
+      <p class="post-lede"><code>physbox-mcp</code> is a Python server that hands an AI agent 250 tools across three browser simulators and a cloud archive, and it has churned through 157 releases in five months—some of those tools build 3D meshes or SPICE netlists, and some of them spin a real CNC spindle sitting two feet away from my keyboard. Here is what actually broke once agents started driving it for real.</p>
+      <div class="post-body">
+<h2>Inside-out networking: the browser tab calls the server</h2>
+<p>PhysBox's simulators—Volt for circuits, Mesh for physics and CAD, Etch for laser and CNC—all run locally in browser tabs where their state lives in memory, which means a local Python MCP server can't just reach in and call a function on them. The architecture has to run backwards from what you'd draw on a whiteboard: <strong>the browser tab connects to the MCP server</strong>.</p>
+<ul>
+  <li>The server opens a WebSocket hub on <code>127.0.0.1:3142</code>, and whenever you open Volt, Mesh or Etch, the tab dials in and announces itself with an app name, a session id and a human-readable label.</li>
+  <li>Every MCP tool call gets serialized into a JSON command, pushed down that socket, executed against the app's live store, and answered with a <code>RESULT</code> or an <code>ERROR</code>.</li>
+  <li>The hub binds strictly to loopback and rejects any <code>Origin</code> header that isn't localhost or an <code>https://*.physbox.io</code> origin, because the last thing you want is a random web page in another tab talking to your CNC router.</li>
+  <li>Because every MCP client spawns its own server subprocess, a second server that finds port 3142 already occupied automatically drops into peer mode and forwards its commands through the first process, so an agent in Claude Code and another in Claude Desktop end up sharing the exact same browser tabs without fighting over the port.</li>
+</ul>
+<p>On the Python side, every tool is a plain FastMCP function whose description is pulled from a per-app JSON docs file:</p>
+<pre><code>@mcp.tool(description=get_doc(circuit_docs, "circuit_machine_arm", "..."))
+async def circuit_machine_arm() -&gt; Any:
+    ...</code></pre>
+<p>Today that adds up to 124 Mesh tools, 59 Etch tools, 53 Volt tools, 10 cloud archive tools, and 4 cross-app plumbing tools (<code>detect_apps</code>, <code>send_command</code>, <code>list_sessions</code>, <code>use_session</code>)—250 in total.</p>
+
+<h2>Tabs reload, and falling back to "any tab" is a disaster</h2>
+<p>Early on, commands just went to "the Mesh connection", which worked fine in demos and fell apart the first time I had two Mesh tabs open and Vite hot-reloaded the dev tab. Because the server routed to whichever socket had connected most recently, the agent's next destructive scene edit landed straight in the tab where I was doing my own work.</p>
+<p>Now every browser tab is a named session, and routing follows a strict chain: the explicit <code>session</code> argument on the call, then the pinned session, then the most recently connected tab. Rather than polluting two hundred Python function signatures, a single decorator wrapper around <code>mcp.tool</code> injects an optional <code>session</code> parameter onto every app tool. The rule that actually saved my sanity is that <strong>a pinned tab that disconnects is never silently replaced</strong>—commands fail with a clear error until that tab comes back or the agent explicitly switches sessions.</p>
+
+<h2>Timeouts, 96 MiB payloads, and the request-id bug</h2>
+<p>A lot of simulator operations aren't fast: a 64-sample path-traced render, a multi-part slip-casting mold, or a real bed-probing run can legitimately take minutes, while a dead tab should fail in seconds. So our timeouts measure <em>silence</em> rather than wall-clock duration—while a long command is running, the app emits a <code>WORKING</code> heartbeat every two seconds, and the server will patiently wait up to a 900-second hard ceiling as long as those heartbeats keep arriving.</p>
+<p>We also hit two painfully practical transport bugs the moment agents started doing heavy 3D work:</p>
+<ul>
+  <li><strong>Default WebSocket frame limits choke on real geometry.</strong> The first time an agent tried to pull a dense sculpted mesh or a high-res ray-traced render across localhost, the socket slammed shut; we eventually bumped the inbound message cap all the way to 96 MiB.</li>
+  <li><strong>Cold WebGL shader compilation looks like a hung tab.</strong> Taking the very first screenshot on a freshly opened Mesh tab sometimes blew right past the screenshot timeout while Three.js compiled shaders, so <code>physics_get_screenshot</code> now has a <code>prepare_only</code> warmup mode that compiles shaders before the real capture starts.</li>
+</ul>
+<p>When a timeout does fire, the worst reflex an LLM has is to immediately retry the call, because the command was already delivered and probably ran—and watching an agent cheerfully build your entire 3D scene twice on top of itself teaches you fast that <strong>error messages are prompts</strong>. Our timeout error is written directly for the model reading it:</p>
+<pre><code>return RuntimeError(
+    f'Timeout waiting for "{cmd}" response ({timeout}s). '
+    "The command was delivered and MAY STILL HAVE RUN, or may still be running in the app: "
+    "a timeout does not cancel it. Do not simply retry. First check the app's state "
+    "(e.g. physics_get_scene_summary or physics_get_objects in Mesh, or the app's get_state / "
+    "get_summary tool) to see whether it took effect, and retry only if it did not."
+)</code></pre>
+<p>My favorite bug from the entire five months was a one-liner that combined timeouts with dictionary unpacking. Outgoing commands were originally constructed as <code>{"cmd": ..., "id": request_id, **payload}</code>, and dozens of tools take an <code>id</code> parameter—the component or body being modified—which quietly overwrote the RPC correlation <code>id</code>. The browser tab happily applied the edit and sent back a reply stamped with the component's id instead of the request id, nobody in Python was awaiting that id, and every single edit timed out <em>after it had already succeeded</em>, triggering the agent to retry it. Putting <code>"id": request_id</code> last so it can never be shadowed fixed a week of ghost duplicates.</p>
+
+<h2>When the tool can spin a real cutter</h2>
+<p>Volt mills PCBs, Etch runs lasers and CNC routers, and Mesh exports toolpaths to both, all streaming G-code over WebSerial to physical GRBL controllers. Letting an agent inspect machine state, frame a job, or queue a cut is genuinely useful, and letting an agent spin up a router bit while nobody is looking at the bed is completely unacceptable.</p>
+<p>So anything that moves an axis is refused unless a human has armed the machine by clicking a button in the app's UI—a click that is deliberately unreachable over MCP. There is still an arm tool in the schema, because agents will go hunting for one if it isn't there, and all it does is explain why it won't obey:</p>
+<pre><code>async def circuit_machine_arm() -&gt; Any:
+    # Cannot arm, by design. The whole safety story rests on a person deciding
+    # when the machine may move, so this reports the refusal rather than
+    # offering a way round it.
+    return await get_conn(C).send("MACHINE_ARM")</code></pre>
+<p>Arming expires after an hour, and the asymmetry is intentional: disarming, reading status, pausing, cancelling and hitting e-stop are never gated, because any permission check that could get between you and stopping a moving spindle is worse than useless; raising feed or spindle speed requires the machine to be armed, whereas easing off doesn't.</p>
+<p>The real grit, though, lives below the arming gate, in how GRBL actually behaves when something goes wrong mid-cut. Earlier on, if GRBL rejected a G-code line halfway through a job, our sender caught the error and stopped streaming—<em>except GRBL kept draining its internal planner and receive buffer behind the refused line with the spindle still spinning</em>. Fixing that meant building a proper fault sequence in our shared <code>@physbox-io/machining</code> package: send a feed hold immediately, wait for a fresh status report confirming the axes are actually at rest (<code>Hold:0</code> or <code>Idle</code>), and then issue a soft reset so the spindle stops, the buffer flushes, and your work-coordinate position stays intact (with a 3-second fallback that resets anyway if the controller won't settle, even if it costs you the datum). Resuming a paused job had its own horror stories too—an early preamble carried the previous tool's plunge feed past an <code>M6</code> tool change and fell back to a made-up <code>F300</code> if it couldn't find a Z-only plunge, so resume now reads the plunge rate from the fitted bit's own section and only rapids down to 1 mm above the stop depth if the tool actually stood there since the pause.</p>
+
+<h2>Strict validation vs. how LLMs actually talk</h2>
+<p>Agents send numbers as quoted strings roughly half the time, and they mix up units whenever you give them half a chance. Our first jog validator rejected <code>"0.1"</code> because it wasn't a JSON number, which was technically safe and practically unusable, whereas letting strings leak into JavaScript arithmetic is even worse because JS will cheerfully turn <code>12 - "0.1"</code> into <code>11.9</code> in one expression and concatenate text in another. We now parse numeric inputs exactly once at the boundary:</p>
+<pre><code>function readNumber(raw: unknown): number | undefined {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : undefined;
+  if (typeof raw !== 'string') return undefined;
+  const text = raw.trim();
+  if (!text) return undefined;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : undefined;
+}</code></pre>
+<p>Empty strings, booleans, <code>NaN</code> and objects get rejected by name with a message explicitly stating that <em>nothing was sent to the machine</em>, because silently defaulting a bad number to zero can bury a cut by the thickness of a touch plate. Along the same lines, our <code>v1.0.0</code> release was a breaking change just to standardize every single Mesh spatial parameter to millimetres—before that, mixing MuJoCo's native metres with CAD/CNC millimetres meant an agent could casually ask for a 2-metre coffee mug or a 2-millimetre workbench without realizing anything was wrong.</p>
+
+<h2>Docs drift, dropped tools, and 157 releases</h2>
+<p>To an LLM, a tool's description <em>is</em> the API, and keeping 250 descriptions accurate across four repos turned out to be way harder than writing the handlers themselves.</p>
+<p>For a while each browser app bundled its own <code>mcp-docs.json</code> while the Python package shipped a second copy that took precedence, and naturally they drifted apart—Etch's sheet and layer tools plus 21 of Volt's machine tools ended up documented in only one copy, so agents were getting a terse one-line fallback string and nobody noticed because the tools still technically worked. On top of that, in <code>v0.76.8</code> a docs-sync commit accidentally dropped the entire Process toolset, which forced an emergency restore in <code>v0.76.9</code> right before we intentionally retired that app in <code>v0.76.10</code>. And because descriptions ship inside the PyPI wheel, editing a doc on <code>main</code> changes nothing an agent sees until a release goes out—which is why we've cut 157 releases in five months, a huge chunk of them docs-only.</p>
+<p>Tests now enforce that every registered tool has a real doc entry, no doc points at a dead tool, the Python copy matches the app's copy byte-for-byte, and the marketing numbers printed in twenty places on this website match the actual server count (after this site went stale at 81 tools when we had 151, and then 151 when we had 220).</p>
+
+<h2>Keeping 250 tools from eating the whole context window</h2>
+<p>All 250 tool descriptions rendered together come out to roughly 162,000 characters—somewhere around 40,000 tokens before you even count parameter schemas, with a median description of 533 characters. That's a serious bite out of any context window, so we converged on a few patterns to keep it liveable:</p>
+<ul>
+  <li><strong>Summaries up front, reference docs on demand.</strong> Mesh tool descriptions are capped at 1,700 characters, and anything deeper—like every mode of the mold generator or cloth garment system—lives in named sections the agent fetches with <code>physics_get_schema(section=...)</code> only when it needs them.</li>
+  <li><strong>Paginate anything large.</strong> The full schema dump is around 75 KB, so it pages in 20,000-character chunks, and raw mesh triangle queries take <code>offset</code> and <code>limit</code>.</li>
+  <li><strong>Write exports to disk instead of returning base64 inline.</strong> Dumping a 3MF or a G-code file straight into a tool response will incinerate an agent's context in one turn; returning file paths and byte counts costs almost nothing.</li>
+  <li><strong>Batch with arrays rather than inventing parallel batch tools.</strong> Sculpt strokes, lattice patterns, CSG ops and deletes all accept lists so an agent can make a whole edit in one round trip.</li>
+  <li><strong>Return screenshots as real images.</strong> Letting an agent actually <em>look</em> at the circuit or 3D model it just built is still the highest-leverage self-correction loop in the whole stack.</li>
+</ul>
+<p>One last scar worth passing on: pick your naming convention before you have 250 tools. Volt's tools are still prefixed <code>circuit_*</code> and Mesh's are <code>physics_*</code> because the MCP server was written before the apps got their final names, and two cross-app tools still live in the physics docs file for historical reasons so any naive prefix counter gets the wrong total. Agents couldn't care less—they read the descriptions—but every human who opens the repo pays a two-minute confusion tax.</p>
+
+<h2>The numbers</h2>
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><td>First commit</td><td class="num">5 July 2026</td></tr>
+    <tr><td>Releases</td><td class="num">~157</td></tr>
+    <tr><td>Current version</td><td class="num">1.4.2</td></tr>
+    <tr><td>Peak tool count</td><td class="num">259</td></tr>
+    <tr><td>Today (after retiring a fourth app)</td><td class="num">250</td></tr>
+    <tr><td>Longest command wait</td><td class="num">900 s with heartbeats</td></tr>
+    <tr><td>Largest inbound message</td><td class="num">96 MiB</td></tr>
+  </tbody>
+</table></div>
+<p>If you're building an MCP server that controls anything stateful—especially anything that can break a bit or burn a sheet of plywood—the three habits that paid off most for me were writing timeout errors that tell the model not to retry, keeping the arming switch behind a real human click the agent can never reach, and putting automated tests on every number or doc file that lives in more than one place.</p>
+      </div>
+      <aside class="post-cta">
+        <h2>Try it in your browser</h2>
+        <p>Install the server with pip install physbox-mcp, open Volt, Mesh or Etch in a browser tab, and point Claude (or any MCP client) at it.</p>
+        <div class="cta-actions">
+          <a href="index.html#mcp" class="btn btn-primary" target="_blank"><i class="fas fa-play"></i> Set up MCP</a>
+          <a href="https://github.com/physbox-io" target="_blank" class="btn btn-secondary"><i class="fab fa-github"></i> Source on GitHub</a>
+        </div>
+      </aside>
+    </article>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="footer-logo">physbox<span style="color: var(--primary);">.</span>io</div>
+          <p class="footer-desc">A premium scientific and craft sandbox suite. Open-source, browser-based, high-fidelity
+            simulators for engineers, students, and makers.</p>
+        </div>
+        <div class="footer-links">
+          <h4>Simulators &amp; Tools</h4>
+          <ul>
+            <li><a href="https://volt.physbox.io">PhysBox: Volt</a></li>
+            <li><a href="https://mesh.physbox.io">PhysBox: Mesh</a></li>
+            <li><a href="https://etch.physbox.io">PhysBox: Etch</a></li>
+          </ul>
+        </div>
+        <div class="footer-links">
+          <h4>Developer &amp; Learn</h4>
+          <ul>
+            <li><a href="tutorials.html"><i class="fas fa-graduation-cap"></i> Tutorials &amp; Guides</a></li>
+            <li><a href="blog.html"><i class="fas fa-pen-nib"></i> Blog</a></li>
+            <li><a href="hardware.html"><i class="fas fa-microchip"></i> HIL &amp; Physical Fabrication</a></li>
+            <li><a href="pro.html"><i class="fas fa-star"></i> PhysBox Pro</a></li>
+            <li><a href="about.html"><i class="fas fa-users"></i> About the Team</a></li>
+            <li><a href="https://github.com/physbox-io" target="_blank"><i class="fab fa-github"></i> GitHub</a></li>
+            <li><a href="license.html"><i class="fas fa-scale-balanced"></i> PPPL License</a></li>
+            <li><a href="privacy.html"><i class="fas fa-user-shield"></i> Privacy Policy</a></li>
+            <li><a href="terms.html"><i class="fas fa-file-contract"></i> Terms of Service</a></li>
+            <li><a href="contact.html"><i class="fas fa-envelope"></i> Contact</a></li>
+          </ul>
+        </div>
+        <div class="footer-newsletter">
+          <h4>Stay Updated</h4>
+          <p>Receive updates about new preset libraries and simulator components.</p>
+          <form class="newsletter-form" id="newsletter-form">
+            <input type="email" placeholder="Enter your email" class="newsletter-input" required
+              id="newsletter-email">
+            <button type="submit" class="newsletter-btn" id="newsletter-submit"><i
+                class="fas fa-arrow-right"></i></button>
+          </form>
+        </div>
+      </div>
+
+      <div class="footer-colophon-vignette" aria-hidden="true">
+        <picture>
+          <source srcset="assets/tigers/footer-tiger-sketch.webp" type="image/webp">
+          <img src="assets/tigers/footer-tiger-sketch.png" alt="" class="footer-colophon-img" loading="lazy">
+        </picture>
+      </div>
+
+      <div class="footer-bottom">
+        <p class="footer-copy">&copy; 2026 physbox.io. Licensed under <a href="license.html" style="color: inherit; text-decoration: underline;">PPPL-1.0</a> &middot; <a href="privacy.html" style="color: inherit; text-decoration: underline;">Privacy</a> &middot; <a href="terms.html" style="color: inherit; text-decoration: underline;">Terms</a></p>
+        <div class="footer-social">
+          <a href="https://github.com/physbox-io" target="_blank" class="social-link" aria-label="PhysBox on GitHub"><i class="fab fa-github"></i></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js?v=20261120b"></script>
+  <script src="auth.js?v=20261120b"></script>
+</body>
+
+</html>

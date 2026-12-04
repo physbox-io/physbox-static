@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>PhysBox Blog</title>
+    <link>https://physbox.io/blog.html</link>
+    <description>Engineering notes from building PhysBox.</description>
+    <language>en</language>
+    <item>
+      <title>When Code Stops Being the Bottleneck: 2,900 Commits Building PhysBox with AI Agents</title>
+      <link>https://physbox.io/blog-one-human-two-ais.html</link>
+      <guid>https://physbox.io/blog-one-human-two-ais.html</guid>
+      <pubDate>Wed, 02 Dec 2026 09:00:00 +0000</pubDate>
+      <description>Seven months, ten repos and roughly 2,900 commits, about 72% co-authored by Claude. What actually changes in software engineering when typing code stops being the bottleneck and verification, taste and physical reality take over.</description>
+    </item>
+    <item>
+      <title>Shipping 250 MCP Tools: What I Learned Letting AI Agents Drive a Simulator (and a CNC Machine)</title>
+      <link>https://physbox.io/blog-shipping-250-mcp-tools.html</link>
+      <guid>https://physbox.io/blog-shipping-250-mcp-tools.html</guid>
+      <pubDate>Tue, 01 Dec 2026 09:00:00 +0000</pubDate>
+      <description>Lessons from 157 releases of the PhysBox MCP server: relaying tool calls into a browser tab, timeouts that tell the agent not to retry, an arm tool that can&#x27;t arm, docs that drift, and what 250 tool descriptions cost in context.</description>
+    </item>
+    <item>
+      <title>Zero-Sample Vibro-Acoustics: Synthesizing the Sound of Any 3D Solid from Its Geometry</title>
+      <link>https://physbox.io/blog-zero-sample-vibro-acoustics.html</link>
+      <guid>https://physbox.io/blog-zero-sample-vibro-acoustics.html</guid>
+      <pubDate>Sat, 28 Nov 2026 09:00:00 +0000</pubDate>
+      <description>How PhysBox Mesh makes physics-driven sound with no recordings: cross-section slicing, a Rayleigh–Ritz beam eigensolver, Hertz contact from MuJoCo constraint forces, and a coupled FDTD air simulation for hollow bodies. All in a browser.</description>
+    </item>
+    <item>
+      <title>Compiling ngspice to WebAssembly: a 3× Faster SPICE Engine in a Browser Tab</title>
+      <link>https://physbox.io/blog-ngspice-webassembly.html</link>
+      <guid>https://physbox.io/blog-ngspice-webassembly.html</guid>
+      <pubDate>Wed, 25 Nov 2026 09:00:00 +0000</pubDate>
+      <description>How PhysBox Volt runs ngspice 46 with XSPICE code models as a 5 MB WebAssembly module: the build flags, the asyncify detour, the patches that made transient analysis 3× faster, and the ways a SPICE engine fails silently.</description>
+    </item>
+  </channel>
+</rss>

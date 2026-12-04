@@ -3,3 +3,4 @@
 .claude
 assets/__pycache__
 assets/*.py
+Makefile
